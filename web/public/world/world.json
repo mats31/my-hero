@@ -139,6 +139,11 @@
    "image": "pieces/tree_b.webp",
    "w": 543,
    "h": 640
+  },
+  "xmas_tree": {
+   "image": "pieces/xmas_tree.webp",
+   "w": 414,
+   "h": 640
   }
  },
  "heroes": [

@@ -16,7 +16,7 @@ Making-of: <URL>/making-of.html
 | 5. Sprite atlas | `pipeline/sprites.py` (called by `j2_video.build_atlas`) | Cut-out on the green backdrop, loop cut on the mannequin's period, drift removal, crop, packing. One PNG and one JSON per clip: frames, anchor on the feet, ground speed. |
 | 6. Quality control | `pipeline/qc.py` | `qc.json`: loop seam, wrap step, drift, size swing, foot slip, colour distance to the still, and closed questions on three frames per direction. A fault shared by the still is reported as upstream and not re-rolled. Walk clips only. |
 | 7. World export | `pipeline/make.py` (`export`), `pipeline/j3_world.py`, `pipeline/headsize.py` | Full-size walk atlases and a hero card in `runs/viewer/heroes/<slug>/` (not in git). Then the town's pieces and the heroes repacked as WebP at 320 px cells, with a standing pose and the run sheets, in `web/public/world/` with `world.json`. |
-| 8. The three.js world | `web/index.html`, `web/src/world/` (`main.js`, `layout.js`, `shaders.js`, `post.js`, `audio.js`) | A town at dusk made of 28 upright cut-out pieces. Keyboard and touch controls, four heroes to swap between, nine lanterns to light. |
+| 8. The three.js world | `web/index.html`, `web/src/world/` (`main.js`, `layout.js`, `shaders.js`, `post.js`, `audio.js`) | A town at dusk made of 29 upright cut-out pieces. Keyboard and touch controls, four heroes to swap between, nine lanterns to light. From 1 December to 6 January a Christmas tree stands behind the fountain and lights up with the last lantern (`?xmas=1` or `?xmas=0` forces it). |
 
 `pipeline/make.py` chains steps 1, 2, 4, 5, 6 and the first half of 7 for the walk clips. Run clips and the world export are separate commands.
 
@@ -109,7 +109,7 @@ Everything about a hero lands in `runs/j2/heroes/<slug>/`: the sheet, the stills
 ### The world
 
 ```bash
-python -m pipeline.j3_world generate   # 23 kinds of piece, two seeds each, Klein without the LoRA
+python -m pipeline.j3_world generate   # 24 kinds of piece, two seeds each, Klein without the LoRA
 python -m pipeline.j3_world ground     # the cobblestone texture
 python -m pipeline.j3_world sheet      # contact sheet of the cut-outs
 python -m pipeline.j3_world export     # pieces and heroes -> web/public/world/ and world.json
@@ -166,7 +166,7 @@ The LoRA weights are not distributed. Train your own, or run without. `pipeline/
 | Images and the agent | Local, no charge: about 7 s per LoRA still, 3 s per question to the model |
 | Time for one hero | 2 to 3 min of stills and checks, about 1 min for three clips, about 2.5 min of quality control |
 
-The world's assets in `web/public/world/` weigh 6.3 MB: 28 pieces, the ground, 24 hero sheets.
+The world's assets in `web/public/world/` weigh 6.4 MB: 29 pieces, the ground, 24 hero sheets.
 
 ## Known limits
 

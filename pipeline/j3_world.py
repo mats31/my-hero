@@ -31,7 +31,7 @@ WEB = ROOT / "web" / "public" / "world"
 SET = (
     "A single {what}, a miniature prop from a handmade stop-motion film set, built from modelling clay, felt and "
     "painted cardboard with visible thumbprints and fabric fibres. Seen straight from the front and very slightly "
-    "from above. {light} Nothing green anywhere on it. Isolated and centred on a plain flat uniform green "
+    "from above. {light} Nothing {backdrop} anywhere on it. Isolated and centred on a plain flat uniform {backdrop} "
     "background, the whole object inside the frame with space around it, no ground, no shadow, no people, no text."
 )
 # The pieces are lit plainly and the dusk is applied by the page. The first attempt asked the
@@ -69,6 +69,12 @@ PIECES: dict[str, tuple[str, str]] = {
     "seagull": ("small seagull made of white and grey modelling clay, seen from the side in flight with its wings spread wide, yellow beak", DUSK_PROP),
     "pumpkin": ("small round orange pumpkin made of modelling clay with a brown stalk", DUSK_PROP),
     "loaf": ("small golden bread loaf made of modelling clay with three slashes on top", DUSK_PROP),
+    # the one green piece: it is drawn on a blue backdrop instead (a third field names it). Magenta was tried
+    # first: the matte took the red out of the bulbs, the star and the tub
+    "xmas_tree": ("small Christmas fir tree made of three tiers of dark green felt on a short brown clay trunk standing in a little "
+                  "wooden tub, wound with a string of round orange light bulbs of clay, with a few small red clay baubles and one "
+                  "big golden-yellow star at the top", "Soft even studio light from the front, no coloured light. Its orange "
+                  "light bulbs and its star are lit and glow warm orange.", "blue"),
     "lantern": ("round paper lantern of cream rice paper with a thin wire ring at the top and bottom, glowing warm orange from inside", "Lit from inside, soft even studio light around it."),
 }
 SEEDS = (21, 22)
@@ -77,11 +83,11 @@ SEEDS = (21, 22)
 def generate() -> None:
     comfy = Comfy()
     RAW.mkdir(parents=True, exist_ok=True)
-    for name, (what, light) in PIECES.items():
+    for name, (what, light, *backdrop) in PIECES.items():
         for seed in SEEDS:
             dest = RAW / f"{name}_{seed}.png"
             if not dest.exists():
-                klein_t2i(comfy, SET.format(what=what, light=light), dest, width=1024, height=1024, seed=seed, upsample=False)
+                klein_t2i(comfy, SET.format(what=what, light=light, backdrop=backdrop[0] if backdrop else "green"), dest, width=1024, height=1024, seed=seed, upsample=False)
                 print(dest.name, flush=True)
 
 
@@ -163,9 +169,10 @@ CHOSEN = {
     "cloud": 22, "seagull": 21, "pumpkin": 22, "loaf": 22,
     # second versions of a few pieces, so the town does not repeat itself
     "house_tall_b": 21, "house_inn_b": 22, "house_round_b": 21, "house_bakery_b": 22, "tree_b": 22,
+    "xmas_tree": 22,  # of four seeds
 }  # fmt: skip
 WALLED_GAP = 17.5  # on a house, a hole this close to the backdrop colour is a real gap (under a hanging sign: 7 and 16; the clock face: 19 and more)
-MASSIVE = {"fountain", "pumpkin", "loaf", "barrels", "cloud"}  # objects with no hole through them
+MASSIVE = {"fountain", "pumpkin", "loaf", "barrels", "cloud", "xmas_tree"}  # objects with no hole through them
 SMALL = {"cloud", "seagull", "pumpkin", "loaf", "lantern"}  # drawn small on screen
 HERO_STEP = 2  # one walk frame in two is kept: the page plays the walk at twice its speed anyway
 ROSTER = ["shepherdess", "keeper", "librarian", "cook"]

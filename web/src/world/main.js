@@ -95,7 +95,10 @@ const heroTextures = (h) => Promise.all([
 ]).then((t) => ({ side: t[0], front: t[1], back: t[2], run: { side: t[3], front: t[4], back: t[5] } }));
 
 const world = await (await fetch('/world/world.json')).json();
-const pieceNames = [...new Set(PIECES.map((p) => p.p)), 'lantern', 'cloud', 'seagull', 'pumpkin', 'loaf'];
+// The Christmas tree is part of the set in season only; ?xmas=1 or ?xmas=0 decides whatever the date.
+const today = new Date(), FESTIVE = Q.has('xmas') ? Q.get('xmas') !== '0' : today.getMonth() === 11 || (today.getMonth() === 0 && today.getDate() <= 6);
+const SET = PIECES.filter((p) => !p.festive || FESTIVE);
+const pieceNames = [...new Set(SET.map((p) => p.p)), 'lantern', 'cloud', 'seagull', 'pumpkin', 'loaf'];
 const firstData = world.heroes.find((h) => h.slug === (Q.get('hero') || FIRST)) || world.heroes[0];
 // The set and the first hero are enough to start; the three others arrive behind.
 const [groundTex, pieceTex, firstTex] = await Promise.all([
@@ -195,6 +198,7 @@ const kickables = [];  // things the action's burst can shake: { x, z, kick(stre
 const springs = [];    // { value, speed } pulled back to zero every frame
 const pieces = [];
 const toLight = [];    // the paper lanterns on the ground, dark until an action reaches them
+let xmasTree = null;   // the Christmas tree, in season: it lights when the last of them is lit
 const LIGHT_REACH = 2.1; // how close the action must be to light one: the first action lights exactly one, the others have to be gone to
 
 function spring(stiff = 60, damp = 5) {
@@ -203,17 +207,17 @@ function spring(stiff = 60, damp = 5) {
   return s;
 }
 
-for (const def of PIECES) {
+for (const def of SET) {
   const info = world.pieces[def.p];
   const h = def.h, w = (h * info.w) / info.h;
-  const far = def.z < -5.5, paper = def.p === 'lantern';
+  const far = def.z < -5.5, paper = def.p === 'lantern', xmas = def.id === 'xmas', dark = paper || xmas; // `dark`: starts unlit
   const mat = paper ? lanternMaterial([0.5, 1]) : spriteMaterial(pieceTex[def.p], { glow: def.glow || 0, dim: def.dim || (far ? 0.8 : 1) });
   const mesh = new THREE.Mesh(quad, mat);
   mesh.position.set(def.x, 0, def.z);
   mesh.scale.set(w, h, 1);
   mesh.renderOrder = order(def.z);
   scene.add(mesh);
-  const entry = { def, mesh, mat, w, h, far, hole: 0, sway: spring(def.id === 'tree' ? 30 : 70, def.id === 'tree' ? 3 : 6) };
+  const entry = { def, mesh, mat, w, h, far, hole: 0, sway: spring(def.id === 'tree' || xmas ? 30 : 70, def.id === 'tree' || xmas ? 3 : 6) };
   pieces.push(entry);
   if (def.solid === 'house') {
     colliders.push({ x0: def.x - w * 0.47, x1: def.x + w * 0.47, z0: def.z - 1.1, z1: def.z + 0.08 });
@@ -227,14 +231,23 @@ for (const def of PIECES) {
   }
   if (def.solid !== 'house' && !far) occluders.push({ x: def.x, z: def.z - (def.back || def.depth || 0) * 0.6, rx: Math.max(0.3, w * 0.52), rz: 0.2 + (def.back || def.depth || 0.1) * 0.9, s: 0.5 });
   if (def.pool) lights.push({ x: def.x, z: def.z + 0.9, r: def.pool[0], i: def.pool[1], level: 1 });
-  if (def.lamp) {
-    const light = { x: def.x, z: def.z + 0.05, r: paper ? 3.1 : 4.2, i: paper ? 0.62 : 0.85, level: paper ? 0 : 1, lamp: true };
+  if (def.lamp || xmas) {
+    const light = xmas ? { x: def.x, z: def.z + 0.5, r: 5.2, i: 0.8, level: 0, lamp: true }
+      : { x: def.x, z: def.z + 0.05, r: paper ? 3.1 : 4.2, i: paper ? 0.62 : 0.85, level: paper ? 0 : 1, lamp: true };
     lights.push(light);
-    const glow = halo([1.0, 0.55, 0.2], paper ? 1.1 : 2.2, paper ? 0.16 : 0.22);
-    glow.position.set(def.x, h * (paper ? 0.5 : 0.83), def.z + 0.02);
+    // the tree's halo sits on its star, and a wide faint one on its lights
+    const glow = xmas ? halo([1.0, 0.72, 0.3], 1.5, 0.3) : halo([1.0, 0.55, 0.2], paper ? 1.1 : 2.2, paper ? 0.16 : 0.22);
+    glow.position.set(def.x, h * (xmas ? 0.93 : paper ? 0.5 : 0.83), def.z + 0.02);
     glow.renderOrder = order(def.z) + 0.01;
     scene.add(glow);
-    Object.assign(entry, { light, halo: glow, flare: spring(40, 4), lit: !paper, level: paper ? 0 : 1 });
+    Object.assign(entry, { light, halo: glow, flare: spring(40, 4), lit: !dark, level: dark ? 0 : 1 });
+    if (xmas) {
+      entry.wide = halo([1.0, 0.5, 0.18], h * 1.5, 0.1);
+      entry.wide.position.set(def.x, h * 0.5, def.z + 0.02);
+      entry.wide.renderOrder = order(def.z) + 0.01;
+      scene.add(entry.wide);
+      xmasTree = entry;
+    }
     if (paper) toLight.push(entry);
   }
   if (!far) kickables.push({ x: def.x, z: def.z, kick: (k, d) => {
@@ -253,10 +266,14 @@ for (const def of PIECES) {
     mat.depthWrite = camera.position.z - def.z > cam.dist * 0.58; // fading near the lens: no depth
     if (entry.flare) {
       const f = Math.max(0, entry.flare.value);
-      if (paper) entry.level += ((entry.lit ? 1 : 0) - entry.level) * 0.07;
-      mat.uniforms.uGlow.value = (paper ? entry.level : def.glow) * (1 + f * 0.8);
+      if (dark) entry.level += ((entry.lit ? 1 : 0) - entry.level) * (xmas ? 0.035 : 0.07);
+      // an action close to the dark tree makes its bulbs blink for a moment: they can be lit
+      const own = xmas ? Math.max(entry.level * (1.15 + 0.1 * Math.sin(clock * 3.1)), Math.min(0.55, f * 0.45)) : paper ? entry.level : def.glow;
+      mat.uniforms.uGlow.value = own * (1 + f * 0.8);
       entry.halo.material.uniforms.uPower.value = entry.halo.userData.power * entry.level * (1 + f * 2.5);
-      if (paper && Math.abs(entry.light.level - entry.level) > 0.004) { entry.light.level = entry.level; lightDirty = true; }
+      if (entry.wide) entry.wide.material.uniforms.uPower.value = entry.wide.userData.power * entry.level * (1 + f);
+      if (xmas) mat.uniforms.uDim.value = 0.62 + 0.38 * entry.level; // unlit, it stands in the shade: its orange bulbs must not read as on
+      if (dark && Math.abs(entry.light.level - entry.level) > 0.004) { entry.light.level = entry.level; lightDirty = true; }
     }
   };
   def.entry = entry;
@@ -886,6 +903,7 @@ function finale() {
   queue.push({ at: clock + 6.5, fn: () => $('fin').classList.remove('on') });
   for (const l of lanterns) l.swing.speed += rnd(-1.6, 1.6);
   for (const e of pieces) if (e.flare) e.flare.speed += 10;
+  if (xmasTree) queue.push({ at: clock + 1.1, fn: lightTree });
   for (let i = 0; i < 14; i++) queue.push({ at: clock + 0.3 + i * 0.4, fn: () => {
     const x0 = rnd(-7.5, 7.5), ph = rnd(0, 6.28), up = rnd(0.5, 0.8);
     toss('lantern', { x: x0, y: rnd(0.3, 1.2), z: rnd(-4.2, 2.5), size: rnd(0.42, 0.6), life: 9.5, fadeIn: 1.5, glow: 1,
@@ -896,12 +914,31 @@ function finale() {
     if (Math.random() < 0.6) { const l = lanterns[Math.floor(Math.random() * lanterns.length)]; sparks.emit(l.p.x + rnd(-0.1, 0.1), l.p.y, l.p.z, rnd(-0.08, 0.08), rnd(0.4, 0.8), 0, [1.0, 0.62, 0.26], rnd(0.1, 0.18), rnd(4, 6), 0.02, 0.5); }
   } });
 }
+// The Christmas tree comes on last: its bulbs and its star, a burst of gold from the star, and
+// sparkles that keep rising around it for as long as it is lit.
+function lightTree() {
+  const e = xmasTree, { x, z } = e.def;
+  e.lit = true;
+  e.flare.speed += 18; e.sway.speed += 0.5;
+  sound.ting(); sound.ting(0.12); sound.ting(0.24);
+  for (let i = 0; i < 40; i++) { const a = rnd(0, 6.28), s = rnd(0.4, 1.9); sparks.emit(x, e.h * 0.93, z + 0.05, Math.cos(a) * s, rnd(0.2, 2.6), Math.sin(a) * s * 0.4, [1.0, 0.8, 0.35], rnd(0.035, 0.07), rnd(0.8, 1.7), -1.6); }
+  treeSparkles();
+}
+function treeSparkles() {
+  const e = xmasTree, { x, z } = e.def;
+  if (e.sparkles) return;
+  e.sparkles = true;
+  emitters.push({ from: clock, until: Infinity, fn: () => {
+    if (e.lit && Math.random() < 0.22) { const y = rnd(0.25, 0.95); sparks.emit(x + rnd(-0.5, 0.5) * e.w * (1.05 - y), e.h * y, z + 0.06, rnd(-0.05, 0.05), rnd(0.15, 0.4), 0, [1.0, 0.78, 0.4], rnd(0.03, 0.06), rnd(1.2, 2.4), 0.02, 0.4); }
+  } });
+}
 // Clicking the counter once the town is lit puts the lanterns out, to do it again.
 $('count').addEventListener('click', (e) => {
   if (e.target.closest('a') || !finished || clock < cam.wideUntil) return;
   finished = false;
   for (const e of toLight) e.lit = false;
   for (const l of lanterns) l.lit = false;
+  if (xmasTree) xmasTree.lit = false;
   showCount();
 });
 
@@ -1027,7 +1064,7 @@ function placeCamera(dt, snap) {
 player = addHero(firstData, firstTex);
 if (Q.has('x')) { player.x = +Q.get('x'); player.z = +Q.get('z') || 0; }
 if (Q.has('dir')) player.face(Q.get('dir'));
-if (Q.has('lit')) { for (const e of toLight) { e.lit = true; e.level = 1; } for (const l of lanterns) l.lit = true; }
+if (Q.has('lit')) { for (const e of toLight) { e.lit = true; e.level = 1; } for (const l of lanterns) l.lit = true; if (xmasTree) { xmasTree.lit = true; xmasTree.level = 1; treeSparkles(); } }
 resize();
 
 let last = performance.now(), slow = 0, fade = SHOT ? 1 : 0, grade = Q.has('lit') ? 1 : 0;
@@ -1164,6 +1201,6 @@ function tick(dt) {
 }
 if (MANUAL) tick(0); else requestAnimationFrame(frame);
 window.__world = {
-  step: tick, keys, stick, heroes, lanterns, toLight, pulse, sound, renderer, lightCanvas, act: () => (wantAct = true), become,
+  step: tick, keys, stick, heroes, lanterns, toLight, xmasTree, pulse, sound, renderer, lightCanvas, act: () => (wantAct = true), become,
   get player() { return player; }, get near() { return near; }, get clock() { return clock; }, get pixelRatio() { return pixelRatio; },
 };
