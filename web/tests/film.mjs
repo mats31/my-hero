@@ -52,12 +52,10 @@ const FILM_CSS = `
   #filmtitle span { display: block; margin-top: 9px; font: 600 31px/1.2 ui-rounded, 'Segoe UI', system-ui, sans-serif; color: #ffd391; }
   #filmtitle::before { content: ''; position: absolute; inset: -60px -170px -80px -110px; z-index: -1; background: radial-gradient(closest-side, rgba(22, 10, 44, 0.62), rgba(22, 10, 44, 0)); }
   #filmtitle.end { left: 0; right: 0; bottom: 37%; text-align: center; }
-  #filmnote { position: fixed; left: 50%; bottom: 26px; transform: translateX(-50%); z-index: 9; padding: 9px 22px; border-radius: 999px; white-space: nowrap; font: 600 30px/1.2 ui-rounded, 'Segoe UI', system-ui, sans-serif; color: #fff3dc; background: rgba(22, 14, 44, 0.72); border: 1px solid rgba(255, 214, 150, 0.3); pointer-events: none; }
-  #count { bottom: 92px !important; }
   #count.done { display: none !important; } /* "again · how it was made": links, of no use in a film, and they sat under the title */
 `;
 
-// The upright cut: titles and notes centred and sized for a narrow picture, kept out of the top and
+// The upright cut: titles and counter centred and sized for a narrow picture, kept out of the top and
 // bottom of the frame, where a phone app lays its own buttons over a full-screen video.
 const TALL_CSS = `
   #filmtitle { left: 0; right: 0; text-align: center; }
@@ -65,7 +63,6 @@ const TALL_CSS = `
   #filmtitle span { font-size: 26px; padding: 0 60px; }
   #filmtitle::before { inset: -50px 20px -60px 20px; }
   #filmtitle.end { bottom: 44%; }
-  #filmnote { bottom: 372px; white-space: normal; width: 470px; text-align: center; font-size: 21px; border-radius: 20px; padding: 9px 18px; }
   #count { bottom: 318px !important; left: 50% !important; transform: translateX(-50%); font-size: 17px !important; padding: 8px 17px !important; }
   #top { top: 150px !important; }
   #filmtitle { bottom: 322px; }
@@ -82,7 +79,6 @@ async function open(query, opening) {
     const w = window.__world;
     document.body.insertAdjacentHTML('beforeend', '<div id="filmtitle"><b></b><span></span></div>');
     // said on screen while the site is played: nothing here is generated live
-    window.note = (text) => { document.getElementById('filmnote')?.remove(); if (text) document.body.insertAdjacentHTML('beforeend', `<div id="filmnote">${text}</div>`); };
     // a context that is never played: it only lets the town's sound code run, on the world's clock
     const real = new OfflineAudioContext(2, 44100, 44100);
     const fake = new Proxy(real, { get(t, k) { if (k === 'currentTime') return w.clock; if (k === 'state') return 'running'; const v = t[k]; return typeof v === 'function' ? v.bind(t) : v; } });
@@ -105,7 +101,6 @@ async function film(scene) {
   const dir = `${OUT}${scene.name}/`;
   rmSync(dir, { recursive: true, force: true }); mkdirSync(dir, { recursive: true });
   const page = scene.cards ? await cardContext.newPage() : await open(scene.query, scene.opening);
-  if (scene.note) await page.evaluate((t) => window.note(t), scene.note);
   let n = 0;
   if (scene.cards) {
     await page.goto(`${BASE}/film/cards.html`);
@@ -143,7 +138,6 @@ async function film(scene) {
 }
 
 const STAND = `window.__world.stick.x = window.__world.stick.y = 0; window.__world.keys.clear();`;
-const RECORDED = 'The site, recorded. Its four heroes were made ahead, not live';
 const SCENES = [
   { // the result, at once: the town lit, a hero running through it
     name: 'hook', query: 'shot=1&lit=1&hero=shepherdess&x=-5.6&z=1.9&dir=side', keep: [0.2, 2.9],
@@ -152,22 +146,22 @@ const SCENES = [
   },
   { // the sentence types itself, its letters fly down, the hero is there; he acts and lights a lantern
     // (with the page's opening: the line over the dark veil, which then dissolves into lights: 3.45 s before the sentence)
-    name: 'intro', query: 'hero=librarian', opening: true, keep: [0.3, 9.45], note: RECORDED,
+    name: 'intro', query: 'hero=librarian', opening: true, keep: [0.3, 9.45],
     setup: `put('keeper', -4.4, -0.6); put('shepherdess', 3.6, -0.9); put('cook', -1.0, -2.9);`,
     beats: [[6.2, ''], [0.9, `window.__world.stick.x = 1; window.__world.stick.y = 0.1;`], [2.4, STAND + `window.__world.act();`]],
   },
   { // take over the hero next to you: her sentence rises to the field; her cloud
-    name: 'swap', query: 'shot=1&hero=librarian&x=3.0&z=0.9&dir=side', keep: [0.1, 5.1], warm: 2.5, note: RECORDED,
+    name: 'swap', query: 'shot=1&hero=librarian&x=3.0&z=0.9&dir=side', keep: [0.1, 5.1], warm: 2.5,
     setup: `lit([5]); put('shepherdess', 4.0, 0.75, 'left'); put('keeper', -2.0, 1.5); put('cook', 1.7, -0.4);`,
     beats: [[0.3, ''], [1.7, `window.__world.become(window.__world.near);`], [0.35, `window.__world.stick.x = 1; window.__world.stick.y = 0.25;`], [3.0, STAND + `window.__world.act();`]],
   },
   { // the keeper's gulls
-    name: 'gulls', query: 'shot=1&hero=keeper&x=-3.6&z=1.6', keep: [0.75, 2.75], warm: 2.5, note: RECORDED,
+    name: 'gulls', query: 'shot=1&hero=keeper&x=-3.6&z=1.6', keep: [0.75, 2.75], warm: 2.5,
     setup: `lit([5, 4, 3]); put('librarian', -5.6, 0.6, 'side'); put('cook', -1.4, 0.4, 'left'); put('shepherdess', 4.6, 1.0);`,
     beats: [[0.2, ''], [2.8, `window.__world.act();`]],
   },
   { // the cook's pumpkins and loaves
-    name: 'pumpkins', query: 'shot=1&hero=cook&x=1.9&z=2.4', keep: [0.1, 1.8], warm: 2.5, note: RECORDED,
+    name: 'pumpkins', query: 'shot=1&hero=cook&x=1.9&z=2.4', keep: [0.1, 1.8], warm: 2.5,
     setup: `lit([5, 4, 3, 0, 2]); put('librarian', 0.2, 1.3, 'side'); put('shepherdess', 4.0, 1.6, 'left'); put('keeper', -2.6, 2.0, 'side');`,
     beats: [[0.15, ''], [1.9, `window.__world.act();`]],
   },
