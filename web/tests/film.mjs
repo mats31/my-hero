@@ -39,7 +39,7 @@ await context.addInitScript(() => { let a = 20261216; Math.random = () => { a |=
 
 // What the film adds on top of the page, and what it hides (the controls' hint, two buttons).
 const FILM_CSS = `
-  #hint, #about, #mute, #keys, .far { display: none !important; }
+  #hint, #about, #mute, #keys, #by, .far { display: none !important; }
   #filmtitle { position: fixed; left: 64px; bottom: 56px; z-index: 9; color: #fff3dc; opacity: 0; transform: translateY(10px); transition: opacity 0.45s, transform 0.6s; text-shadow: 0 2px 18px rgba(20, 8, 40, 0.95), 0 0 4px rgba(20, 8, 40, 0.8); pointer-events: none; }
   #filmtitle.on { opacity: 1; transform: none; }
   #filmtitle b { display: block; font: italic 600 70px/1.05 Georgia, 'DejaVu Serif', serif; }

@@ -49,6 +49,11 @@
       #tag.on { opacity: 1; pointer-events: auto; }
       #count { position: fixed; left: calc(14px + env(safe-area-inset-left)); bottom: calc(16px + env(safe-area-inset-bottom)); padding: 6px 13px; border-radius: 999px; font-size: 12.5px; color: var(--dim); transition: opacity 0.6s, color 0.6s; opacity: 0; pointer-events: none; }
       #count.on { opacity: 1; }
+      #by { position: fixed; right: calc(18px + env(safe-area-inset-right)); bottom: calc(22px + env(safe-area-inset-bottom)); margin: 0; font-size: 12.5px; color: var(--dim); text-shadow: 0 1px 6px rgba(10, 8, 24, 0.9); z-index: 2; }
+      #by a { color: var(--ink); text-underline-offset: 3px; }
+      #by a:hover { color: var(--warm); }
+      @media (max-width: 1000px) { body:not(.touch) #by, body:not(.touch) #count { bottom: calc(66px + env(safe-area-inset-bottom)); } } /* a narrow window: both go above the controls */
+      body.touch #by { right: auto; left: calc(18px + env(safe-area-inset-left)); bottom: calc(13px + env(safe-area-inset-bottom)); }
       #count.done { pointer-events: auto; cursor: pointer; }
       #fin { position: fixed; left: 0; right: 0; top: 30%; text-align: center; font: italic 600 clamp(26px, 5vw, 52px) Georgia, 'Times New Roman', serif; color: #ffe9c4; text-shadow: 0 0 18px rgba(255, 170, 70, 0.9), 0 2px 30px rgba(40, 10, 60, 0.8); opacity: 0; transform: translateY(12px); transition: opacity 1.4s, transform 2.4s; pointer-events: none; padding: 0 20px; }
       #fin.on { opacity: 1; transform: none; }
@@ -112,6 +117,7 @@
     </div>
     <div id="tag" class="glass"></div>
     <div id="count" class="glass"></div>
+    <p id="by">by <a href="https://engineer.mathis-biabiany.fr/" rel="me noopener" target="_blank">Mathis Biabiany</a></p>
     <div id="fin" aria-live="polite">The whole town is lit</div>
     <div id="veil" class="on"></div>
     <div id="say" role="status"></div>
