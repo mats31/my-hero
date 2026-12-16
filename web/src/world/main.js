@@ -430,7 +430,7 @@ const flies = (() => {
 })();
 
 // Pictures thrown into the scene by an action: loaves, pumpkins, gulls, a cloud. Lit like the set.
-const props = Array.from({ length: 16 }, () => {
+const props = Array.from({ length: 48 }, () => { // the action pressed without rest keeps some 33 loaves and pumpkins in the air
   const mat = spriteMaterial(pieceTex.pumpkin, { anchor: [0.5, 0.5], side: 0.8 });
   const mesh = new THREE.Mesh(quad, mat);
   mesh.visible = false;
@@ -439,11 +439,14 @@ const props = Array.from({ length: 16 }, () => {
 });
 let nextProp = 0;
 function toss(name, o) {
-  const it = props[nextProp]; nextProp = (nextProp + 1) % props.length;
+  // a free one if there is one, so that nothing still in the air is taken away and vanishes
+  let n = nextProp;
+  for (let i = 0; i < props.length && props[n].life > 0; i++) n = (n + 1) % props.length;
+  const it = props[n]; nextProp = (n + 1) % props.length;
   const info = world.pieces[name];
   it.mat.uniforms.map.value = pieceTex[name];
   it.mat.uniforms.uGlow.value = o.glow || 0;
-  Object.assign(it, { vx: 0, vy: 0, vz: 0, grav: 0, bounce: 0, spin: 0, rot: 0, flap: 1, move: null, fadeIn: 8 }, o, { span: o.life, age: 0, aspect: info.w / info.h });
+  Object.assign(it, { vx: 0, vy: 0, vz: 0, grav: 0, bounce: 0, spin: 0, rot: 0, flap: 1, move: null, fadeIn: 8, owner: null }, o, { name, span: o.life, age: 0, alpha: 1, aspect: info.w / info.h });
   // two pictures on one plane fight over depth (the same action twice in place: striped seams
   // across both clouds). The newer one stands a hair in front, so it is also drawn after.
   let front = -Infinity;
@@ -468,7 +471,8 @@ function updateProps(dt) {
     it.mesh.rotation.z = it.rot;
     it.mesh.scale.set(s, (s / it.aspect) * it.flap, 1);
     it.mesh.renderOrder = order(it.z) + 0.06;
-    const a = Math.min(1, it.life * 2.5);
+    // fades out over its last 0.4 s; given more life while fading, it comes back as gently
+    const a = it.alpha = Math.min(1, it.life * 2.5, it.alpha + dt * 2.5);
     it.mat.uniforms.uOpacity.value = a; it.mat.depthWrite = a > 0.97;
   }
 }
@@ -1030,17 +1034,32 @@ const SPECIAL = {
     }
     if (sound.ctx) [0, 0.22, 0.5, 0.71].forEach((d) => sound.tone(1250 + rnd(-150, 200), sound.ctx.currentTime + 0.3 + d, { gain: 0.025, decay: 0.22, slide: 0.72, echo: 0.4 }));
   },
-  // "who herds clouds": a storm cloud gathers over her, rains, and thunders once
+  // "who herds clouds": a storm cloud gathers over her, rains, and thunders once.
+  // She has one cloud. Called again while it is there, it does not get a second one on top of it
+  // (they used to pile up, five deep, each showing through the others' edges): the same cloud
+  // comes over to her, stays longer, rains on and thunders again.
   shepherdess(hero) {
-    const cloud = toss('cloud', { x: hero.x, y: 2.3, z: hero.z - 0.12, size: 2.3, life: 4.6, fadeIn: 1.6,
-      move: (it, dt) => { it.x += 0.15 * dt; it.y = 2.3 + 0.05 * Math.sin(it.age * 2); } });
-    emitters.push({ from: clock + 0.7, until: clock + 4.0, fn: () => {
-      for (let k = 0; k < 5; k++) sparks.emit(cloud.x + rnd(-0.85, 0.85), 2.05, cloud.z + rnd(0.0, 0.5), 0.15, -4.2, 0, [0.6, 0.8, 1.0], rnd(0.04, 0.06), 0.5, -2);
+    let cloud = hero.cloud;
+    if (cloud && cloud.life > 0 && cloud.name === 'cloud' && cloud.owner === hero) {
+      Object.assign(cloud, { tx: hero.x, tz: hero.z - 0.12, life: 4.6 });
+    } else {
+      cloud = hero.cloud = toss('cloud', { x: hero.x, y: 2.3, z: hero.z - 0.12, size: 2.3, life: 4.6, fadeIn: 1.6, owner: hero, tx: hero.x, tz: hero.z - 0.12, rain: null, thunder: -1,
+        move: (it, dt) => { const k = 1 - Math.exp(-3 * dt); it.tx += 0.15 * dt; it.x += (it.tx - it.x) * k; it.z += (it.tz - it.z) * k; it.y = 2.3 + 0.05 * Math.sin(it.age * 2); } });
+    }
+    // one rain and one thunderclap at a time, however often she calls
+    const alive = () => cloud.life > 0 && cloud.owner === hero;
+    if (cloud.rain && clock <= cloud.rain.until) cloud.rain.until = clock + 4.0;
+    else emitters.push(cloud.rain = { from: clock + 0.7, until: clock + 4.0, fn: () => {
+      if (alive()) for (let k = 0; k < 5; k++) sparks.emit(cloud.x + rnd(-0.85, 0.85), 2.05, cloud.z + rnd(0.0, 0.5), 0.15, -4.2, 0, [0.6, 0.8, 1.0], rnd(0.04, 0.06), 0.5, -2);
     } });
-    queue.push({ at: clock + 1.5, fn: () => {
-      Object.assign(flash, { t: 0, x: cloud.x, y: 2.0, z: cloud.z + 0.4 });
-      if (sound.ctx) { const t = sound.ctx.currentTime; sound.hiss(t, { gain: 0.2, decay: 1.1, freq: 260, to: 120, q: 0.5 }); sound.hiss(t, { gain: 0.1, decay: 0.12, freq: 2400, q: 0.6 }); }
-    } });
+    if (cloud.thunder < clock) {
+      cloud.thunder = clock + 1.5;
+      queue.push({ at: cloud.thunder, fn: () => {
+        if (!alive()) return;
+        Object.assign(flash, { t: 0, x: cloud.x, y: 2.0, z: cloud.z + 0.4 });
+        if (sound.ctx) { const t = sound.ctx.currentTime; sound.hiss(t, { gain: 0.2, decay: 1.1, freq: 260, to: 120, q: 0.5 }); sound.hiss(t, { gain: 0.1, decay: 0.12, freq: 2400, q: 0.6 }); }
+      } });
+    }
   },
   // "who whispers spells": the letters of his sentence rise around him in a spiral
   librarian(hero) {
@@ -1276,6 +1295,6 @@ function tick(dt) {
 }
 if (MANUAL) tick(0); else requestAnimationFrame(frame);
 window.__world = {
-  step: tick, keys, stick, heroes, lanterns, toLight, xmasTree, pulse, sound, renderer, lightCanvas, act: () => (wantAct = true), become,
+  step: tick, keys, stick, heroes, lanterns, toLight, xmasTree, pulse, sound, renderer, lightCanvas, props, act: () => (wantAct = true), become,
   get player() { return player; }, get near() { return near; }, get clock() { return clock; }, get pixelRatio() { return pixelRatio; },
 };
