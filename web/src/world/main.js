@@ -167,6 +167,26 @@ const blobMaterial = () => new THREE.ShaderMaterial({
   fragmentShader: 'varying vec2 vUv; void main(){ float k = pow(max(0.0, 1.0 - length(vUv - 0.5) * 2.0), 1.3) * 0.7; gl_FragColor = vec4(0.0, 0.0, 0.0, k); }',
   transparent: true, premultipliedAlpha: true, depthWrite: false,
 });
+// The line of shade where something round and heavy meets the ground. Its picture shows it a
+// little from above, so its bottom edge is an arc, and a shadow laid on the ground starts from
+// the straight base line behind that arc: nothing dark touched the edge, and the thing floated
+// (the fountain, on snow). This is the picture's own outline, blurred and let down a little, in
+// the picture's plane, drawn just before it: it follows the arc from wherever the camera looks.
+// (Tried first: an ellipse on the ground. It slid out on one side as the camera moved.)
+const footMaterial = (map, w, h, top) => new THREE.ShaderMaterial({
+  vertexShader: `varying vec2 vUv; void main(){ vUv = (uv - 0.5) * ${(1 + 2 * FOOT_ROOM).toFixed(3)} + 0.5; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+  fragmentShader: `uniform sampler2D map; uniform vec2 uBlur; uniform float uDrop; uniform float uTop; varying vec2 vUv;
+    float cover(vec2 p){ return texture2D(map, p).a * step(0.0, p.x) * step(p.x, 1.0) * step(0.0, p.y) * step(p.y, 1.0); }
+    void main(){
+      vec2 p = vUv + vec2(0.0, uDrop);
+      float a = cover(p) * 2.0;
+      for (int i = 0; i < 12; i++) { float t = float(i) * 0.5236; vec2 d = vec2(cos(t), sin(t)) * uBlur; a += cover(p + d) + cover(p + d * 0.5); }
+      float k = smoothstep(0.08, 0.8, a / 26.0) * 0.68 * (1.0 - smoothstep(uTop * 0.55, uTop, vUv.y));
+      gl_FragColor = vec4(0.0, 0.0, 0.0, k);
+    }`,
+  uniforms: { map: { value: map }, uBlur: { value: new THREE.Vector2(FOOT_BLUR / w, FOOT_BLUR / h) }, uDrop: { value: FOOT_DROP / h }, uTop: { value: top } },
+  transparent: true, premultipliedAlpha: true, depthWrite: false, depthTest: false,
+});
 const flat = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
 const order = (z) => 100 + z; // back to front: everything upright is drawn in the order of its base line
 
@@ -199,6 +219,7 @@ const springs = [];    // { value, speed } pulled back to zero every frame
 const pieces = [];
 const toLight = [];    // the paper lanterns on the ground, dark until an action reaches them
 let xmasTree = null;   // the Christmas tree, in season: it lights when the last of them is lit
+const FOOT_ROOM = 0.12, FOOT_BLUR = 0.085, FOOT_DROP = 0.035; // the shade at the foot of a round piece: room around the picture (share of it), blur and drop (world units)
 const TURN_GAP = 0.4;    // seconds a hero you do not play keeps a direction before it may turn again
 const LIGHT_REACH = 2.1; // how close the action must be to light one: the first action lights exactly one, the others have to be gone to
 
@@ -356,6 +377,11 @@ for (const e of pieces) {
     blob.position.set(def.x, 0.012, def.z - 0.03); blob.scale.set(e.w * 1.5, 1, e.w * 0.6); blob.renderOrder = 1;
     scene.add(blob);
     continue;
+  }
+  if (def.foot) { // the share of the picture's height, from the ground up, that touches the ground
+    const foot = new THREE.Mesh(quad, footMaterial(e.mat.uniforms.map.value, e.w, e.h, def.foot)), k = 1 + 2 * FOOT_ROOM;
+    foot.position.set(def.x, -FOOT_ROOM * e.h, def.z - 0.002); foot.scale.set(e.w * k, e.h * k, 1); foot.renderOrder = order(def.z) - 0.01;
+    scene.add(foot);
   }
   if (def.solid === 'house' || e.far || def.shadow === false || !def.solid) continue;
   const s = shadowAt(def.x, def.z, e.light);
