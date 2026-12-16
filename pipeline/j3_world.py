@@ -91,7 +91,8 @@ def generate() -> None:
                 print(dest.name, flush=True)
 
 
-def cut(path: Path, tidy: bool = False, massive: bool = False, pale: bool = False, speck: float = 0.004, walled: bool = False) -> np.ndarray:
+def cut(path: Path, tidy: bool = False, massive: bool = False, pale: bool = False, speck: float = 0.004, walled: bool = False,
+        shaded: bool = False) -> np.ndarray:
     """Cut one piece out and trim it to its box. Returns BGRA.
     `tidy` is for the set's pieces: it drops loose crumbs around the object (bits of floor the
     matte kept) and closes pinholes punched where the object had a speck of backdrop colour."""
@@ -109,6 +110,18 @@ def cut(path: Path, tidy: bool = False, massive: bool = False, pale: bool = Fals
             for i in np.flatnonzero(areas < 0.04 * areas.max()) + 1:
                 rgba[labels == i] = 0
         solid = (rgba[..., 3] > 40).astype(np.uint8)
+        if shaded:
+            # An object with a deep shaded underside (the fountain's upper bowl): the matte reads
+            # that olive shade as a shadow on the backdrop and cuts a notch into the outline.
+            # Whatever a wide closing of the outline adds and is clearly darker than the backdrop
+            # was the object's own shade; the plain backdrop seen in a real hollow is not darker.
+            closed = cv2.morphologyEx(solid, cv2.MORPH_CLOSE, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (SHADE_REACH, SHADE_REACH)))
+            luma = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY).astype(np.float32)
+            own = (closed > 0) & (rgba[..., 3] < 250) & (luma < float(backdrop @ np.float32([0.114, 0.587, 0.299])) - SHADE_DARKER)
+            own = cv2.morphologyEx(own.astype(np.uint8), cv2.MORPH_OPEN, np.ones((3, 3), np.uint8)) > 0
+            rgba[own, :3] = frame[own]
+            rgba[own, 3] = 255
+            solid = (rgba[..., 3] > 40).astype(np.uint8)
         if massive:  # no real hole in this object: whatever a closing fills was punched by the matte
             closed = cv2.morphologyEx(solid, cv2.MORPH_CLOSE, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (15, 15)))
             flood = closed.copy()
@@ -172,6 +185,7 @@ CHOSEN = {
     "xmas_tree": 22,  # of four seeds
 }  # fmt: skip
 WALLED_GAP = 17.5  # on a house, a hole this close to the backdrop colour is a real gap (under a hanging sign: 7 and 16; the clock face: 19 and more)
+SHADE_REACH, SHADE_DARKER = 121, 28.0  # how wide a notch is closed (pixels of the 1024 picture), how much darker than the backdrop its content must be
 MASSIVE = {"fountain", "pumpkin", "loaf", "barrels", "cloud", "xmas_tree"}  # objects with no hole through them
 SMALL = {"cloud", "seagull", "pumpkin", "loaf", "lantern"}  # drawn small on screen
 HERO_STEP = 2  # one walk frame in two is kept: the page plays the walk at twice its speed anyway
@@ -299,7 +313,8 @@ def export(ground_seed: int = 31) -> None:
     pieces = {}
     for name, seed in CHOSEN.items():
         piece = cut(RAW / f"{name.removesuffix('_b')}_{seed}.png", tidy=True, massive=name in MASSIVE, pale=name == "cloud",
-                    speck=0.05 if name.startswith("house") else 0.004, walled=name.startswith("house"))
+                    speck=0.05 if name.startswith("house") else 0.004, walled=name.startswith("house") or name == "fountain",
+                    shaded=name == "fountain")
         s = min(1.0, (256 if name in SMALL else 640) / max(piece.shape[:2]))
         piece = cv2.resize(piece, None, fx=s, fy=s, interpolation=cv2.INTER_AREA)
         _webp(WEB / "pieces" / f"{name}.webp", piece)

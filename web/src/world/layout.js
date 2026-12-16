@@ -31,10 +31,10 @@ export const PIECES = [
   { p: 'house_small', x: 10.1, z: -1.5, h: 3.5, glow: 1, solid: 'house', pool: [2.6, 0.28] },
   { p: 'house_round_b', x: 10.5, z: 2.9, h: 3.6, glow: 1, solid: 'house', pool: [2.6, 0.28] },
   // the square
-  // the Christmas tree stands behind the fountain from 1 December to 6 January (`festive`): dark
-  // until the last paper lantern is lit
-  { p: 'xmas_tree', x: 0, z: -2.6, h: 3.0, solid: 0.38, back: 0.15, id: 'xmas', festive: true },
-  { p: 'fountain', x: 0, z: -0.2, h: 1.95, solid: 'box', depth: 0.5, id: 'fountain', dim: 1.3, window: false },
+  // from 1 December to 6 January a Christmas tree takes the fountain's place (`festive`): dark
+  // until the last paper lantern is lit. Behind the fountain, the fountain hid half of it.
+  { p: 'xmas_tree', x: 0, z: -0.35, h: 3.0, solid: 0.38, back: 0.15, id: 'xmas', festive: true },
+  { p: 'fountain', x: 0, z: -0.2, h: 1.95, solid: 'box', depth: 0.5, id: 'fountain', dim: 1.3, window: false, festive: false },
   { p: 'lamp_post', x: -3.9, z: -2.3, h: 2.7, glow: 1.2, solid: 0.16, lamp: true, window: false },
   { p: 'lamp_post', x: 3.9, z: -2.3, h: 2.7, glow: 1.2, solid: 0.16, lamp: true, window: false },
   { p: 'lamp_post', x: -7.7, z: 3.1, h: 2.7, glow: 1.2, solid: 0.16, lamp: true, window: false },
@@ -80,7 +80,7 @@ export const SPAWNS = {
   librarian: { x: -1.5, z: 2.3 },
   shepherdess: { x: 3.6, z: -0.9 },
   keeper: { x: -4.4, z: -0.6 },
-  cook: { x: -2.3, z: -2.9 },
+  cook: { x: -1.0, z: -2.9 },
 };
 export const FIRST = 'librarian'; // the hero you play when the page opens
 

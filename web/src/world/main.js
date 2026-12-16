@@ -97,7 +97,7 @@ const heroTextures = (h) => Promise.all([
 const world = await (await fetch('/world/world.json')).json();
 // The Christmas tree is part of the set in season only; ?xmas=1 or ?xmas=0 decides whatever the date.
 const today = new Date(), FESTIVE = Q.has('xmas') ? Q.get('xmas') !== '0' : today.getMonth() === 11 || (today.getMonth() === 0 && today.getDate() <= 6);
-const SET = PIECES.filter((p) => !p.festive || FESTIVE);
+const SET = PIECES.filter((p) => p.festive === undefined || p.festive === FESTIVE); // `festive: false` = put away in season
 const pieceNames = [...new Set(SET.map((p) => p.p)), 'lantern', 'cloud', 'seagull', 'pumpkin', 'loaf'];
 const firstData = world.heroes.find((h) => h.slug === (Q.get('hero') || FIRST)) || world.heroes[0];
 // The set and the first hero are enough to start; the three others arrive behind.
@@ -153,9 +153,9 @@ function layShadow(mesh, x, z, left, right, h, dx, dz) {
   p.setXYZ(3, x - px * left + dx * h, y, z - pz * left + dz * h);
   p.needsUpdate = true;
 }
-function halo(color, size, power) {
+function halo(color, size, power, flat = false) {
   const mesh = new THREE.Mesh(centred, new THREE.ShaderMaterial({
-    vertexShader: S.haloVert, fragmentShader: S.haloFrag, transparent: true, premultipliedAlpha: true, depthWrite: false,
+    vertexShader: flat ? S.haloFlatVert : S.haloVert, fragmentShader: S.haloFrag, transparent: true, premultipliedAlpha: true, depthWrite: false,
     uniforms: { uColor: { value: new THREE.Color(...color) }, uPower: { value: power }, uFogRange: U.uFogRange },
   }));
   mesh.scale.set(size, size, 1);
@@ -236,13 +236,13 @@ for (const def of SET) {
       : { x: def.x, z: def.z + 0.05, r: paper ? 3.1 : 4.2, i: paper ? 0.62 : 0.85, level: paper ? 0 : 1, lamp: true };
     lights.push(light);
     // the tree's halo sits on its star, and a wide faint one on its lights
-    const glow = xmas ? halo([1.0, 0.72, 0.3], 1.5, 0.3) : halo([1.0, 0.55, 0.2], paper ? 1.1 : 2.2, paper ? 0.16 : 0.22);
+    const glow = xmas ? halo([1.0, 0.72, 0.3], 1.5, 0.3, true) : halo([1.0, 0.55, 0.2], paper ? 1.1 : 2.2, paper ? 0.16 : 0.22);
     glow.position.set(def.x, h * (xmas ? 0.93 : paper ? 0.5 : 0.83), def.z + 0.02);
     glow.renderOrder = order(def.z) + 0.01;
     scene.add(glow);
     Object.assign(entry, { light, halo: glow, flare: spring(40, 4), lit: !dark, level: dark ? 0 : 1 });
     if (xmas) {
-      entry.wide = halo([1.0, 0.5, 0.18], h * 1.5, 0.1);
+      entry.wide = halo([1.0, 0.5, 0.18], h * 1.5, 0.1, true);
       entry.wide.position.set(def.x, h * 0.5, def.z + 0.02);
       entry.wide.renderOrder = order(def.z) + 0.01;
       scene.add(entry.wide);

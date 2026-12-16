@@ -208,6 +208,18 @@ void main() {
   gl_Position = projectionMatrix * mv;
 }
 `;
+// The same disc as an upright picture. A wide halo that faces the tilted camera leans back
+// through the upright piece it belongs to, and the piece cuts it along a horizontal line.
+export const haloFlatVert = /* glsl */ `
+varying vec2 vUv;
+varying float vDepth;
+void main() {
+  vUv = uv;
+  vec4 mv = modelViewMatrix * vec4(position, 1.0);
+  vDepth = -mv.z;
+  gl_Position = projectionMatrix * mv;
+}
+`;
 export const haloFrag = /* glsl */ `
 uniform vec3 uColor;
 uniform float uPower;
