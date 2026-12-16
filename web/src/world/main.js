@@ -847,7 +847,7 @@ $('roster').addEventListener('click', (e) => {
 });
 $('hint').innerHTML = TOUCH
   ? 'Drag to move &middot; &#10022; to act &middot; tap a hero next to you to play it'
-  : 'Run <kbd>&larr;&uarr;&darr;&rarr;</kbd> &middot; Walk <kbd>Shift</kbd> &middot; Act <kbd>Space</kbd> &middot; Play the hero next to you <kbd>E</kbd>';
+  : 'Run <kbd class="arrows">&larr;&uarr;&darr;&rarr;</kbd> &middot; Walk <kbd>Shift</kbd> &middot; Act <kbd>Space</kbd> &middot; Play the hero next to you <kbd>E</kbd>';
 
 function showCount() {
   const lit = toLight.filter((e) => e.lit).length, el = $('count');
