@@ -721,6 +721,7 @@ addEventListener('keydown', (e) => {
     if (e.key.length === 1) $('roster').querySelector('p').classList.add('nudge');
     return;
   }
+  if (locked) return; // the opening line is up
   firstTouch();
   if (e.code === 'KeyE' || e.code === 'Enter') wantSwap = true;
   else if (e.code === 'Space') { wantAct = true; e.preventDefault(); }
@@ -864,14 +865,17 @@ function become(hero) {
   showHero(hero, 'rise');
 }
 // The puff of light a hero appears in: when you take it over, when it joins the town.
-// A line in the middle of the page when you arrive, to say what there is to do here. It does not
-// stay: its letters come apart into the same warm lights that float over the square.
-const SAY = 'Use your powers to light up the town', SAY_HOLD = 3.8;
+// The page opens on a line that says what there is to do here, over the town darkened by a veil.
+// Nothing can be steered meanwhile, so the line is not missed; it does not stay: its letters come
+// apart into the same warm lights that float over the square, the veil lifts, the hero is written.
+const SAY = 'Use your powers to light up the town', SAY_HOLD = 3.0;
+const OPENING = !SHOT && Q.get('say') !== '0'; // ?say=0 skips it
+let locked = false;
 let said = null; // its animations, which follow the world's clock when a film is stepped by hand
 const lens = new THREE.Vector3();
-function say(text) {
+function say(text, leaving) {
   const el = $('say');
-  if (!el.animate) return;
+  if (!el.animate) return leaving?.();
   el.replaceChildren(); el.setAttribute('aria-label', text);
   const letters = [], mine = (said = { anims: [] });
   for (const word of text.split(' ')) {
@@ -882,9 +886,10 @@ function say(text) {
   }
   const run = (s, frames, opts) => { const a = s.animate(frames, { fill: 'both', ...opts }); if (MANUAL) { a.pause(); mine.anims.push({ a, start: clock }); } };
   letters.forEach((s, i) => run(s, [{ opacity: 0, transform: 'translateY(14px)', filter: 'blur(6px)' }, { opacity: 1, transform: 'none', filter: 'blur(0px)' }],
-    { duration: 800, delay: i * 26, easing: 'cubic-bezier(0.2, 0.7, 0.3, 1)' }));
+    { duration: 650, delay: i * 20, easing: 'cubic-bezier(0.2, 0.7, 0.3, 1)' }));
   queue.push({ at: clock + SAY_HOLD, fn: () => {
     if (said !== mine) return;
+    leaving?.();
     letters.forEach((s, i) => {
       const delay = i * 30 + rnd(0, 140);
       run(s, [{ opacity: 1, transform: 'none', filter: 'blur(0px)' }, { opacity: 0, transform: `translate(${rnd(-10, 10)}px, ${rnd(-36, -14)}px) scale(0.5)`, filter: 'blur(3px)' }],
@@ -1116,12 +1121,15 @@ const others = world.heroes.filter((d) => d !== firstData).map((d) => heroTextur
 if (SHOT || MANUAL) await Promise.all(others);
 
 placeCamera(0, true);
+if (!OPENING) $('veil').remove();
 if (SHOT) { $('loader').remove(); showHero(player, 'instant'); }
 else {
   $('loader').classList.add('off');
   setTimeout(() => $('loader')?.remove(), 1200); // once faded it is only a full-screen picture for the browser to carry
   player.seen(false);
-  queue.push({ at: 0.6, fn: () => showHero(player, 'type', () => { arrive(player); queue.push({ at: clock + 0.7, fn: () => say(SAY) }); }) });
+  const write = () => queue.push({ at: clock + 0.6, fn: () => showHero(player, 'type', () => { locked = false; arrive(player); }) });
+  if (OPENING) { locked = true; queue.push({ at: 0.45, fn: () => say(SAY, () => { $('veil')?.classList.remove('on'); write(); }) }); }
+  else write();
 }
 const ACT_AT = Q.has('act') ? +Q.get('act') : -1;
 const FREEZE = +Q.get('freeze') || 0;
@@ -1150,6 +1158,7 @@ function tick(dt) {
   near = null;
   let best = 1.6;
   for (const h of heroes) { if (h === player || !h.mesh.visible) continue; const d = Math.hypot(h.x - player.x, h.z - player.z); if (d < best) { best = d; near = h; } }
+  if (locked) wantSwap = wantAct = false;
   if (wantSwap && near) become(near);
   if (wantAct) act(player);
   wantSwap = wantAct = false;

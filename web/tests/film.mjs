@@ -53,7 +53,7 @@ const FILM_CSS = `
 async function open(query) {
   const page = await context.newPage();
   page.on('pageerror', (e) => console.log('page error', String(e).slice(0, 300)));
-  await page.goto(`${BASE}/?manual=1&${query}`);
+  await page.goto(`${BASE}/?manual=1&say=0&${query}`); // say=0: without the opening line and its veil
   await page.waitForFunction(() => window.__world?.heroes.length === 4, null, { timeout: 180000 });
   await page.addStyleTag({ content: FILM_CSS });
   await page.evaluate(() => {

@@ -52,7 +52,9 @@
       #count.done { pointer-events: auto; cursor: pointer; }
       #fin { position: fixed; left: 0; right: 0; top: 30%; text-align: center; font: italic 600 clamp(26px, 5vw, 52px) Georgia, 'Times New Roman', serif; color: #ffe9c4; text-shadow: 0 0 18px rgba(255, 170, 70, 0.9), 0 2px 30px rgba(40, 10, 60, 0.8); opacity: 0; transform: translateY(12px); transition: opacity 1.4s, transform 2.4s; pointer-events: none; padding: 0 20px; }
       #fin.on { opacity: 1; transform: none; }
-      #say { position: fixed; left: 0; right: 0; top: 30%; text-align: center; font: italic 600 clamp(27px, 5vw, 54px) Georgia, 'Times New Roman', serif; line-height: 1.25; color: #ffe9c4; text-shadow: 0 0 18px rgba(255, 170, 70, 0.9), 0 2px 30px rgba(40, 10, 60, 0.8); pointer-events: none; padding: 0 22px; z-index: 3; }
+      #veil { position: fixed; inset: 0; z-index: 4; background: radial-gradient(ellipse at 50% 36%, rgba(10, 8, 24, 0.58), rgba(7, 5, 18, 0.84)); opacity: 0; pointer-events: none; transition: opacity 1.4s; }
+      #veil.on { opacity: 1; pointer-events: auto; }
+      #say { position: fixed; left: 0; right: 0; top: 30%; text-align: center; font: italic 600 clamp(27px, 5vw, 54px) Georgia, 'Times New Roman', serif; line-height: 1.25; color: #ffe9c4; text-shadow: 0 0 18px rgba(255, 170, 70, 0.9), 0 2px 30px rgba(40, 10, 60, 0.8); pointer-events: none; padding: 0 22px; z-index: 4; }
       #say .w { display: inline-block; white-space: nowrap; }
       #say .w span { display: inline-block; opacity: 0; will-change: transform, opacity, filter; }
       @media (max-height: 480px) { #say { top: 40%; } }
@@ -109,6 +111,7 @@
     <div id="tag" class="glass"></div>
     <div id="count" class="glass"></div>
     <div id="fin" aria-live="polite">The whole town is lit</div>
+    <div id="veil" class="on"></div>
     <div id="say" role="status"></div>
     <div id="fly"></div>
     <div id="hint" class="glass"></div>

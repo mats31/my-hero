@@ -18,6 +18,8 @@ const state = (page) => page.evaluate(() => { const w = window.__world, p = w.pl
 const wait = (page, ms) => page.waitForTimeout(ms);
 // The headless browser draws a few pictures a second and the world's clock follows the pictures:
 // a check that waits a fixed time on the wall measures the machine. These wait for the thing itself.
+// The opening line, its veil, then the hero written from its sentence: wait until it stands there.
+const arrived = async (page) => { await page.waitForFunction(() => window.__world.player.mesh.visible && !document.querySelector('#veil.on'), null, { timeout: 120000 }); await wait(page, 3500); };
 // Stand next to another hero (not `skip`), everyone standing still. The two others are sent to
 // the far side of the square: one of them wandering between the lens and the player steps
 // aside, the name tag followed it and a click on the tag never found it still.
@@ -37,7 +39,7 @@ const until = async (page, test, ms = 20000) => { const t0 = Date.now(); let s; 
   page.on('pageerror', (e) => errors.push(String(e)));
   await page.goto(URL_);
   await page.waitForFunction(() => window.__world?.heroes.length === 4 && document.getElementById('loader').classList.contains('off'), null, { timeout: 60000 });
-  await wait(page, 3500);
+  await arrived(page);
   await page.screenshot({ path: `${OUT}t_intro.png` });
   const s0 = await state(page);
   check('loads without an error', errors.length === 0, errors.join(' | '));
@@ -101,7 +103,7 @@ const until = async (page, test, ms = 20000) => { const t0 = Date.now(); let s; 
   page.on('pageerror', (e) => errors.push(String(e)));
   await page.goto(URL_);
   await page.waitForFunction(() => window.__world?.heroes.length === 4 && document.getElementById('loader').classList.contains('off'), null, { timeout: 60000 });
-  await wait(page, 3500);
+  await arrived(page);
   const s0 = await state(page);
   const cdp = await context.newCDPSession(page);
   const touch = (type, x, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y, id: 1 }] });
