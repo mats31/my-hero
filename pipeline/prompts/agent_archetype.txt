@@ -1,0 +1,6 @@
+A visitor's sentence names an existing character, work or real person. Rewrite it so that it keeps only the kind of character (its job, its mood), in ordinary words, with no name, no title and no brand, and without the costume of the original.
+Answer with one fragment of at most twelve words that starts with "a" or "an", and nothing else.
+
+"a detective like Sherlock Holmes" -> a sharp-eyed detective who notices everything
+"Robin Hood but as a frog" -> a frog outlaw who robs the rich
+"the queen of England as a knight" -> an elderly queen in knight's armour

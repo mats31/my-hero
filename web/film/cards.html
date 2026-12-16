@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="en">
+  <!-- The pipeline part of the film, as a page that can be put at any instant: tests/film.mjs calls
+       window.seek(t) and takes a picture, frame by frame. Dev only: it reads source clips from
+       runs/ through the dev server (/dev-runs) and is not part of the built site. -->
+  <head>
+    <meta charset="utf-8" />
+    <title>Film cards</title>
+    <style>
+      :root { --ink: #f4ead8; --dim: rgba(244, 234, 216, 0.7); --warm: #ffc56e; --panel: #1b1838; --line: rgba(255, 214, 150, 0.25); }
+      html, body { margin: 0; width: 1920px; height: 1080px; overflow: hidden; background: #0f0e1f; color: var(--ink); font: 34px/1.35 ui-rounded, "Avenir Next", "Segoe UI", system-ui, sans-serif; }
+      section { position: absolute; inset: 0; opacity: 0; }
+      .cap { position: absolute; left: 110px; right: 110px; bottom: 74px; display: flex; align-items: baseline; gap: 26px; }
+      .cap b { font: italic 600 92px/1 Georgia, "DejaVu Serif", serif; color: var(--warm); }
+      .cap span { font: italic 600 50px/1.15 Georgia, "DejaVu Serif", serif; }
+      .tag { position: absolute; left: 110px; right: 110px; top: 56px; font-size: 44px; line-height: 1.15; letter-spacing: 0.04em; color: var(--warm); }
+      .tag small { display: block; font-size: 40px; color: var(--dim); letter-spacing: 0; }
+      .stage { position: absolute; left: 110px; right: 110px; top: 200px; bottom: 240px; display: flex; align-items: center; justify-content: center; gap: 36px; }
+      .pane { height: 100%; aspect-ratio: 1; border-radius: 26px; overflow: hidden; border: 2px solid var(--line); background: var(--panel); position: relative; flex: none; }
+      .pane video, .pane img, .pane canvas { width: 100%; height: 100%; object-fit: cover; display: block; }
+      .pane small { position: absolute; left: 22px; top: 14px; font-size: 42px; font-weight: 600; color: #fff; text-shadow: 0 1px 6px rgba(0, 0, 0, 0.7); letter-spacing: 0.04em; }
+      .sign { font: 600 90px/1 Georgia, serif; color: var(--warm); flex: none; }
+      .stack { display: grid; gap: 22px; height: 100%; flex: none; }
+      .stack .pane { height: auto; width: 329px; }
+      .quote { font: italic 54px/1.25 Georgia, "DejaVu Serif", serif; width: 500px; flex: none; }
+      .quote i { color: var(--warm); font-style: normal; }
+      .sheet { font: 40px/1.62 "DejaVu Sans Mono", ui-monospace, Menlo, monospace; color: var(--dim); background: var(--panel); border: 2px solid var(--line); border-radius: 26px; padding: 30px 40px; flex: 1; white-space: pre; overflow: hidden; }
+      .sheet b { color: var(--warm); font-weight: 400; }
+      .sheet span { opacity: 0; display: block; }
+      .stills { display: flex; gap: 26px; align-items: center; }
+      .stills .pane { height: auto; width: 549px; }
+      .small .pane { height: 540px; }
+      .small .stack { height: 540px; }
+      .small .stack .pane { height: auto; width: 259px; }
+      .numbers { display: flex; gap: 90px; position: absolute; left: 60px; right: 60px; top: 90px; justify-content: center; }
+      .numbers div { text-align: center; font-size: 44px; color: var(--dim); }
+      .numbers b { display: block; font: italic 600 130px/1.05 Georgia, "DejaVu Serif", serif; color: var(--warm); }
+      #row { position: absolute; left: 0; right: 0; top: 400px; height: 440px; }
+      .wide { height: 100%; aspect-ratio: auto; flex: 1; }
+      .wide img { object-fit: contain; background: #0b0a17; }
+    </style>
+  </head>
+  <body>
+    <section data-from="0" data-to="2.9">
+      <div class="tag">Replayed from the files of a real run<small>a local language model, driven from Python</small></div>
+      <div class="stage">
+        <div class="quote">&ldquo;a storm shepherdess with long silver hair who <i>herds clouds</i> with a crooked staff&rdquo;</div>
+        <div class="sign">&rarr;</div>
+        <div class="sheet" id="sheet"><span><b>name</b>   Veyra, Storm Shepherdess</span><span><b>build</b>  tall and wiry</span><span><b>head</b>   long silver hair, headband</span><span><b>top</b>    sky-blue tunic, white mantle</span><span><b>prop</b>   long crooked wooden staff</span><span><b>sign</b>   a small white cloud emblem</span><span><b>stats</b>  strength 6 wit 8 charm 9 speed 3</span></div>
+      </div>
+      <div class="cap"><b>1</b><span>An agent turns the sentence into a hero sheet</span></div>
+    </section>
+
+    <section data-from="2.9" data-to="5.6">
+      <div class="tag">FLUX 3 Image Klein + a style LoRA, in ComfyUI<small>2 minutes with the sheet, on one desktop GPU</small></div>
+      <div class="stage"><div class="stills" id="stills">
+        <div class="pane"><img src="/dev-runs/j2/heroes/shepherdess/front.png" /></div>
+        <div class="pane"><img src="/dev-runs/j2/heroes/shepherdess/side.png" /></div>
+        <div class="pane"><img src="/dev-runs/j2/heroes/shepherdess/back.png" /></div>
+      </div></div>
+      <div class="cap"><b>2</b><span>Three stills of one character, on plain green</span></div>
+    </section>
+
+    <section data-from="5.6" data-to="9.8">
+      <div class="tag">FLUX 3.1 Video, motion transfer, BFL API<small>20 seconds and $0.28 a clip</small></div>
+      <div class="stage small">
+        <div class="pane"><video src="/dev-runs/j3/run_template/run_side.mp4" muted playsinline preload="auto"></video><small>timing</small></div>
+        <div class="sign">+</div>
+        <div class="stack">
+          <div class="pane"><img src="/dev-runs/j2/heroes/shepherdess/side.png" /><small>identity</small></div>
+          <div class="pane"><img src="/dev-runs/j2/heroes/shepherdess/front.png" /></div>
+        </div>
+        <div class="sign">&rarr;</div>
+        <div class="pane"><video src="/dev-runs/j2/heroes/shepherdess/video/run_side.mp4" muted playsinline preload="auto"></video><small>the clip</small></div>
+      </div>
+      <div class="cap"><b>3</b><span>A grey mannequin keeps time. The video model draws the hero on it</span></div>
+    </section>
+
+    <section data-from="9.8" data-to="12.8">
+      <div class="tag">Python and OpenCV</div>
+      <div class="stage">
+        <div class="pane"><canvas id="loop" width="680" height="680"></canvas><small>8 drawings</small></div>
+        <div class="pane wide"><img id="atlas" src="/world/heroes/shepherdess_side_run.webp" /></div>
+      </div>
+      <div class="cap"><b>4</b><span>Code cuts it out and finds the loop that closes</span></div>
+    </section>
+
+    <section data-from="12.8" data-to="16.2">
+      <div class="numbers">
+        <div><b>41</b>clips generated</div>
+        <div><b>24</b>in the game</div>
+        <div><b>$15</b>all in, with the GPU</div>
+      </div>
+      <canvas id="row" width="1920" height="440"></canvas>
+      <div class="cap"><b>5</b><span>Checked, packed, and set down in a three.js town</span></div>
+    </section>
+
+    <script type="module">
+      const world = await (await fetch('/world/world.json')).json();
+      const images = new Map();
+      const load = (src) => new Promise((ok) => { const im = new Image(); im.onload = () => ok(im); im.src = `/world/${src}`; images.set(src, im); });
+      await Promise.all(world.heroes.flatMap((h) => ['side', 'front'].map((v) => load(h.views[v].run.image))));
+      await Promise.all([...document.images].map((im) => im.decode().catch(() => {})));
+      const videos = [...document.querySelectorAll('video')];
+      await Promise.all(videos.map((v) => new Promise((ok) => { if (v.readyState >= 2) ok(); else v.addEventListener('loadeddata', ok, { once: true }); })));
+      const ease = (x) => { x = Math.min(1, Math.max(0, x)); return x * x * (3 - 2 * x); };
+      const hero = (slug) => world.heroes.find((h) => h.slug === slug);
+      // one frame of a run sheet, feet at (x, y), `tall` pixels high
+      function sprite(g, sheet, time, rate, x, y, tall, flip = false) {
+        const im = images.get(sheet.image), i = Math.floor(time * sheet.fps * rate) % sheet.frames, [cw, ch] = sheet.cell;
+        const h = tall / (sheet.scale || 1), w = (h * cw) / ch;
+        g.save(); g.translate(x, y); if (flip) g.scale(-1, 1);
+        g.drawImage(im, (i % sheet.cols) * cw, Math.floor(i / sheet.cols) * ch, cw, ch, -w * sheet.anchor[0], -h * sheet.anchor[1], w, h);
+        g.restore();
+      }
+      const seekVideo = (v, t) => new Promise((ok) => {
+        const to = Math.max(0, Math.min(v.duration - 0.05, t));
+        if (Math.abs(v.currentTime - to) < 0.001) return ok();
+        const done = () => { clearTimeout(timer); ok(); }, timer = setTimeout(done, 1500);
+        v.addEventListener('seeked', done, { once: true });
+        v.currentTime = to;
+      });
+      window.DURATION = 16.2;
+      window.seek = async (t) => {
+        const jobs = [];
+        for (const s of document.querySelectorAll('section')) {
+          const from = +s.dataset.from, to = +s.dataset.to, u = t - from;
+          const on = t >= from && t < to;
+          s.style.opacity = on ? ease(u / 0.25) * ease((to - t) / 0.2) : 0;
+          if (!on) continue;
+          for (const v of s.querySelectorAll('video')) jobs.push(seekVideo(v, 0.3 + u)); // both clips on one clock
+          if (s.querySelector('#sheet')) [...s.querySelectorAll('#sheet span')].forEach((line, i) => { line.style.opacity = ease((u - 0.45 - i * 0.2) / 0.2); });
+          if (s.querySelector('#stills')) [...s.querySelectorAll('#stills .pane')].forEach((p, i) => { const k = ease((u - 0.1 - i * 0.28) / 0.4); p.style.opacity = k; p.style.transform = `translateY(${(1 - k) * 50}px)`; });
+          if (s.querySelector('#loop')) {
+            const c = s.querySelector('#loop'), g = c.getContext('2d'), sheet = hero('shepherdess').views.side.run, rate = 1.27, tall = 520;
+            g.fillStyle = '#231f45'; g.fillRect(0, 0, 680, 680);
+            g.fillStyle = '#2f2a55'; g.fillRect(0, 590, 680, 90);
+            // the ground runs under her at the speed measured from the planted foot
+            const speed = sheet.groundSpeed * tall * rate, off = (u * speed) % 85;
+            g.fillStyle = '#4a4380'; for (let x = 680 + 85 - off; x > -85; x -= 85) g.fillRect(x, 590, 6, 90);
+            sprite(g, sheet, u, rate, 340, 600, tall);
+          }
+          if (s.querySelector('#row')) {
+            const c = s.querySelector('#row'), g = c.getContext('2d');
+            g.clearRect(0, 0, 1920, 440);
+            g.fillStyle = '#1b1838'; g.fillRect(0, 400, 1920, 40);
+            g.fillStyle = '#35306a'; for (let x = 1920 + 120 - ((u * 620) % 120); x > -120; x -= 120) g.fillRect(x, 400, 8, 40);
+            world.heroes.forEach((h, i) => {
+              const sheet = h.views.side.run, rate = { librarian: 1.67, keeper: 1.31, shepherdess: 1.27, cook: 1.0 }[h.slug];
+              const x = 330 + i * 420; // side by side, each at its own cadence, the ground running under them
+              sprite(g, sheet, u + i * 0.37, rate, x, 410, 330);
+            });
+          }
+        }
+        await Promise.all(jobs);
+        await new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok)));
+      };
+      window.ready = true;
+    </script>
+  </body>
+</html>

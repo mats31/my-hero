@@ -1,0 +1,321 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#141226" />
+    <title>Making-of: Type a hero, play it</title>
+    <meta name="description" content="How one typed sentence becomes a playable, animated hero: the pipeline step by step, what it cost, and what broke." />
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content="Making-of: Type a hero, play it" />
+    <meta property="og:description" content="How one typed sentence becomes a playable, animated hero: the pipeline step by step, what it cost, and what broke." />
+    <meta property="og:url" content="__SITE__/making-of.html" />
+    <meta property="og:image" content="__SITE__/og.jpg" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23171530'/%3E%3Cpath d='M16 4l2.7 9.3L28 16l-9.3 2.7L16 28l-2.7-9.3L4 16l9.3-2.7z' fill='%23ffc56e'/%3E%3C/svg%3E" />
+    <style>
+      :root { --bg: #0f0e1f; --panel: #171530; --ink: #f4ead8; --dim: rgba(244, 234, 216, 0.66); --faint: rgba(244, 234, 216, 0.4); --line: rgba(255, 214, 150, 0.2); --warm: #ffc56e; --bad: #ff9a8a; --good: #a9e0a4; }
+      * { box-sizing: border-box; }
+      html { scroll-behavior: smooth; }
+      body { margin: 0; background: var(--bg); color: var(--ink); font: 17px/1.62 ui-rounded, "Avenir Next", "Segoe UI", system-ui, sans-serif; -webkit-text-size-adjust: 100%; }
+      a { color: var(--warm); text-underline-offset: 3px; }
+      main { max-width: 1120px; margin: 0 auto; padding: 0 20px 80px; }
+      .text, h1, h2, h3, .lede, header nav { max-width: 720px; margin-left: auto; margin-right: auto; }
+      header { padding: 26px 0 0; }
+      header nav { display: flex; justify-content: space-between; align-items: center; font-size: 14px; }
+      .play { display: inline-block; padding: 8px 16px; border: 1px solid var(--line); border-radius: 999px; background: rgba(255, 197, 110, 0.1); text-decoration: none; font-weight: 600; }
+      h1 { font: italic 600 clamp(34px, 6vw, 58px)/1.08 "Iowan Old Style", Palatino, Georgia, serif; margin-top: 54px; margin-bottom: 14px; letter-spacing: -0.01em; }
+      .lede { font-size: 20px; color: var(--dim); margin-top: 0; }
+      h2 { font: italic 600 clamp(26px, 4vw, 36px)/1.15 "Iowan Old Style", Palatino, Georgia, serif; margin-top: 92px; margin-bottom: 10px; }
+      h2 small { display: block; font: 600 12px/1 ui-rounded, system-ui, sans-serif; letter-spacing: 0.14em; text-transform: uppercase; color: var(--warm); margin-bottom: 12px; font-style: normal; }
+      h3 { font-size: 18px; margin-top: 34px; margin-bottom: 4px; }
+      p { margin: 12px auto; }
+      code, .mono { font: 14px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; }
+      code { background: rgba(255, 255, 255, 0.07); padding: 1px 5px; border-radius: 4px; }
+      figure { margin: 30px auto; }
+      figure img, figure video, figure canvas { display: block; width: 100%; height: auto; border-radius: 14px; background: var(--panel); border: 1px solid var(--line); }
+      figure.narrow { max-width: 720px; }
+      figcaption { max-width: 720px; margin: 10px auto 0; font-size: 14.5px; color: var(--dim); }
+      .numbers { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin: 38px auto; }
+      .numbers div { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 16px 16px 14px; }
+      .numbers b { display: block; font: italic 600 34px/1 "Iowan Old Style", Palatino, Georgia, serif; color: var(--warm); margin-bottom: 8px; }
+      .numbers span { font-size: 14px; color: var(--dim); line-height: 1.35; display: block; }
+      ol.steps { list-style: none; padding: 0; margin: 28px auto; display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; counter-reset: step; }
+      ol.steps li { counter-increment: step; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; font-size: 15px; color: var(--dim); }
+      ol.steps li b { display: block; color: var(--ink); font-size: 16px; }
+      ol.steps li b::before { content: counter(step) "  "; color: var(--warm); font: italic 600 18px Georgia, serif; }
+      ol.steps li i { display: block; font-style: normal; color: var(--warm); font-size: 12.5px; letter-spacing: 0.04em; margin-top: 6px; }
+      .scroll { overflow-x: auto; max-width: 920px; margin: 24px auto; }
+      @media (max-width: 700px) { .scroll { background: linear-gradient(to left, rgba(255, 197, 110, 0.16), transparent 26px) right / 26px 100% no-repeat scroll; } .scroll table { min-width: 620px; } .scroll::after { content: "swipe the table sideways \2192"; display: block; padding-top: 6px; font-size: 12px; color: var(--faint); } }
+      table { border-collapse: collapse; width: 100%; font-size: 15px; }
+      th, td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+      th { font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--faint); font-weight: 600; white-space: nowrap; }
+      td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+      tr.sum td { border-top: 2px solid var(--line); font-weight: 700; color: var(--warm); }
+      .sheet { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px; max-width: 720px; margin: 24px auto; font: 14px/1.7 ui-monospace, SFMono-Regular, Menlo, monospace; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--dim); }
+      .sheet b { color: var(--warm); font-weight: 500; }
+      .note { max-width: 720px; margin: 22px auto; padding: 14px 18px; border-left: 3px solid var(--warm); background: rgba(255, 197, 110, 0.07); border-radius: 0 12px 12px 0; font-size: 16px; }
+      .note b { color: var(--warm); }
+      .broke { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px; margin: 28px auto; }
+      .broke article { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px 14px; font-size: 15.5px; color: var(--dim); }
+      .broke h3 { margin: 0 0 6px; font-size: 16.5px; color: var(--ink); }
+      .broke p { margin: 6px 0; }
+      .broke .fix { color: var(--good); }
+      .broke .open { color: var(--bad); }
+      .broke img, .broke video { width: 100%; height: auto; border-radius: 9px; margin: 4px 0 8px; display: block; }
+      .player { display: grid; grid-template-columns: minmax(0, 380px) minmax(0, 1fr); gap: 22px; align-items: center; max-width: 920px; margin: 30px auto; background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 18px; }
+      .player canvas { width: 100%; aspect-ratio: 1; border-radius: 12px; background: radial-gradient(ellipse at 50% 88%, #4b3a52 0%, #2a2444 38%, #171530 72%); image-rendering: auto; }
+      .player .sheetview { width: 100%; border-radius: 10px; background: #0b0a17; display: block; }
+      .player .row { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+      .player button { font: inherit; font-size: 14px; color: var(--dim); background: rgba(255, 255, 255, 0.05); border: 1px solid var(--line); border-radius: 999px; padding: 5px 13px; cursor: pointer; }
+      .player button[aria-pressed="true"] { color: #1a1430; background: var(--warm); border-color: var(--warm); font-weight: 600; }
+      .player em { display: block; font: italic 17px/1.35 "Iowan Old Style", Palatino, Georgia, serif; margin: 2px 0 12px; }
+      .player small { color: var(--faint); font-size: 13px; display: block; margin-top: 8px; }
+      .bars { max-width: 720px; margin: 24px auto; display: grid; gap: 8px; font-size: 14.5px; }
+      .bars div { display: grid; grid-template-columns: 190px 1fr 64px; gap: 10px; align-items: center; color: var(--dim); }
+      .bars i { display: block; height: 12px; border-radius: 6px; background: var(--warm); }
+      .bars span:last-child { text-align: right; font-variant-numeric: tabular-nums; color: var(--ink); }
+      footer { max-width: 720px; margin: 90px auto 0; padding-top: 22px; border-top: 1px solid var(--line); font-size: 14px; color: var(--dim); }
+      @media (max-width: 720px) { body { font-size: 16px; } .player { grid-template-columns: 1fr; } .bars div { grid-template-columns: 120px 1fr 56px; } h2 { margin-top: 70px; } }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <nav><span>Making-of</span><a class="play" href="/">&#10022; Play the town</a></nav>
+        <h1>How a sentence becomes a hero you can play</h1>
+        <p class="lede">Four heroes walk and run in the town. Each one started as a single typed sentence and nothing else. This page shows the pipeline that carries a sentence to a sprite, what it cost, and where it broke.</p>
+      </header>
+
+      <figure>
+        <img src="/making-of/world_desktop.webp" width="1440" height="810" alt="The town at dusk with its four heroes: a fox librarian, a lighthouse keeper, a retired pirate cook and a storm shepherdess, all clay puppets." />
+        <figcaption>The result. Every character and every house is a flat picture standing in a three.js scene. The pictures were generated; the light, the depth of field and the sound are computed in the page.</figcaption>
+      </figure>
+
+      <div class="numbers">
+        <div><b>4</b><span>heroes, each from one sentence</span></div>
+        <div><b>41</b><span>video clips generated, 24 of them in the game</span></div>
+        <div><b>$15.06</b><span>in total: $11.25 of video API, $3.81 of rented GPU</span></div>
+        <div><b>400+</b><span>images generated on a local 12 GB card, free</span></div>
+        <div><b>6 min</b><span>from a sentence to a walking sprite on one desktop GPU</span></div>
+      </div>
+
+      <p class="text">The hard part of a game character is not one good picture. It is the same character from the front, the side and the back, moving, in loops that close, with feet that do not slide. A video model can now draw that motion. It cannot be trusted with the timing, the framing or the continuity between views, so most of this pipeline is the code around the model that pins those down, and the checks that say when a clip is not good enough.</p>
+
+      <h2 id="pipeline"><small>Overview</small>Seven steps</h2>
+      <ol class="steps">
+        <li><b>Hero sheet</b>An agent turns the sentence into eleven short fields: name, build, clothes, the object carried, stats.<i>Local 9B language model, Python</i></li>
+        <li><b>Reference stills</b>Front view from text, then side and back drawn from the front image, on a plain green backdrop.<i>FLUX 3 Image Klein in ComfyUI, scripted</i></li>
+        <li><b>One style</b>A LoRA trained on 47 sorted pictures makes every hero a clay puppet from the same set.<i>AI Toolkit on a rented RTX 4090</i></li>
+        <li><b>Animation</b>A grey mannequin gives the timing, the stills give the identity. One clip per view, per gait.<i>FLUX 3.1 Video, BFL API</i></li>
+        <li><b>Sprite sheet</b>Cut-out, loop search, drift removal, packing, ground speed measured from the planted foot.<i>Python, OpenCV</i></li>
+        <li><b>Quality control</b>Numbers where a number exists, closed questions to a vision model for the rest.<i>Code + local vision model</i></li>
+        <li><b>The town</b>Billboards in a 3D scene, one painted light map, a hand-written post chain, synthesised sound.<i>three.js, WebGL 2</i></li>
+      </ol>
+
+      <h2 id="sheet"><small>Step 1</small>The agent writes a hero sheet</h2>
+      <p class="text">The sentence goes to a small language model that already sits on the machine: the 9-billion-weight model that ships with Klein's ComfyUI workflow to rewrite prompts. It answers in three seconds, needs no API key, and nothing leaves the computer. It is also a model trained to expand prompts, and it keeps expanding. Asked for JSON it returned broken JSON and a scene with seagulls and a speech bubble.</p>
+      <p class="text">So the agent is built around what that model can do. It fills eleven short <code>KEY: value</code> lines after two worked examples (ten for the first two heroes, made before the <code>sign</code> line and the dealt colours existed), and the program does the rest: it cuts each field at the first sign of staging, refuses a sheet that describes a pose or uses a material that breaks the cut-out (green, glass, veils), deals each hero a different three-colour hand so that the cast does not all wear brown, and writes every image prompt itself from the fields. A sentence that names an existing work or a real person is reworded to its archetype before anything is drawn.</p>
+      <div class="sheet"><b>sentence</b>  a storm shepherdess with long silver hair who herds clouds with a crooked staff
+<b>name</b>      Veyra                <b>class</b>  Storm Shepherdess
+<b>build</b>     tall and wiry
+<b>head</b>      long silver hair streaming behind a terracotta headband
+<b>top</b>       sky-blue tunic with terracotta shoulder panels and a short white storm mantle
+<b>bottom</b>    terracotta trousers tucked into sturdy sky-blue boots
+<b>feet</b>      brown leather boots with silver buckles
+<b>prop</b>      long crooked wooden staff
+<b>sign</b>      a small white cloud emblem stitched across the mantle
+<b>palette</b>   sky blue, terracotta, white   (dealt by the code, not chosen by the model)
+<b>stats</b>     strength 6 · wit 8 · charm 9 · speed 3</div>
+      <p class="text">This is the sheet as the model wrote it, flaw included: the legs line promises sky-blue boots and the feet line says brown. The pictures followed the feet line. That contradiction later cost 27.5 credits (step 6), and the program now keeps the legs line to the legs.</p>
+      <div class="note"><b>What to understand.</b> A large hosted model can be handed the whole job. A small local one cannot be trusted with the format, the length or the judgement, but it is reliable when a question has two possible answers. The work moves from the model to the program around it: more parsing, more checks, more retries.</div>
+
+      <h2 id="stills"><small>Step 2</small>Three views of one character</h2>
+      <figure>
+        <img src="/making-of/stills_veyra.webp" width="1500" height="496" loading="lazy" alt="Veyra the storm shepherdess as a clay puppet, seen from the front, the side and the back on a green backdrop." />
+        <figcaption>Veyra's three stills, as generated: 120 seconds for the three on a 12 GB card, checks included. The staff stays in the same hand; the back is plain, because whatever is pinned on the chest is dropped from the back view's prompt.</figcaption>
+      </figure>
+      <p class="text">Klein runs locally in ComfyUI, driven by a script: the workflow is saved in API format and posted to the server, never clicked. The front view is drawn from text. The side and the back are drawn <em>from the front image</em>, so the costume is the same garment seen from elsewhere and not a second guess.</p>
+      <p class="text">That only works with the style LoRA loaded. Without it, asking Klein to turn a character kept the body facing the viewer for nine heroes out of twelve. With it, eight of eight turned: the LoRA has seen the three views often enough to know what each one shows. Every still is then checked before anything is paid for: is the figure inside the frame, can a face be seen (it must not from behind), is there one figure, is there writing, is the object on the side of the picture it should be.</p>
+
+      <h2 id="style"><small>Step 3</small>One style for every hero</h2>
+      <figure>
+        <video src="/making-of/styles_walk.mp4" width="1280" height="400" muted loop playsinline preload="metadata"></video>
+        <figcaption>The same summoner in four style tracks, animated: pixel art, ink, gouache, clay. All four survived animation. Clay was the one chosen, on the condition a reviewer put on it: the world has to be a handmade set too.</figcaption>
+      </figure>
+      <p class="text">A style that exists only as a sentence in the prompt drifts from hero to hero. A LoRA locks one interpretation of it. The training set was made with the model itself: twelve original heroes of different builds, three views each, cut out and placed at one height on one flat green. 82 pictures were generated, 47 kept. The rejects had a moustache on the back of a head, an eye seen from behind, runes that read as letters.</p>
+      <figure class="narrow">
+        <img src="/making-of/dataset.webp" width="1200" height="648" loading="lazy" alt="Fifteen training pictures: three clay puppet characters, each seen from five angles, on flat green." />
+        <figcaption>Part of the training set. The captions name the hero, the view and the background, and never say clay, felt or puppet: whatever a caption does not name is what the LoRA has to learn.</figcaption>
+      </figure>
+      <p class="text">Training ran on Klein's base checkpoint with AI Toolkit, BFL's published recipe unchanged: rank 32, 4,000 steps, 2 h 05 on a rented RTX 4090, a checkpoint and five test pictures every 250 steps. Generation uses the distilled checkpoint, which reaches nearly the same picture in 16 steps. Training needs the base model because distillation removes the fine-grained noise steps a training signal relies on; the two still share almost all their weights, so the correction learned on one applies to the other, even through 8-bit compression. The visible price of that "almost": figures come out slimmer on the distilled model, and a sentence about proportions brings the chunky puppet back.</p>
+      <figure>
+        <img src="/making-of/lora_steps.webp" width="1600" height="897" loading="lazy" alt="A grid of test pictures: the same five prompts drawn at nine moments of training, from step 0 on the left to step 4000 on the right." />
+        <figcaption>Same prompts, same seed, left to right through training. Step 0 is plain Klein: a photographic baker, a painted pirate, a cartoon dragon. The look settles around step 1,750; step 2,000 is the one used. Bottom row: a lighthouse, to catch the style leaking onto everything. It never does.</figcaption>
+      </figure>
+      <div class="note"><b>An unexpected finding.</b> The trigger word does nothing. The baker drawn <em>without</em> it turns into the same clay puppet, and the lighthouse drawn <em>with</em> it stays a photograph. Every caption shared two things, the made-up word and the phrase about a figure on a flat green background, and training attached the look to the phrase made of words the model already knew. For this pipeline that is convenient. For a LoRA meant to be switched on inside a prompt it would be a defect, and the cure is known: training pictures that share the phrase but not the style.</div>
+
+      <h2 id="motion"><small>Step 4</small>The mannequin keeps time</h2>
+      <p class="text">A sprite loop needs its last frame to flow into its first. Left alone, a video model walks at whatever pace it likes: the cycle length changes with every clip and the best cut still jumps. FLUX 3.1 Video accepts a video among its references and can be told to take only the motion from it. So the timing comes from a clip built to repeat exactly: a grey mannequin, drawn in Python, walking on a 24-frame cycle or running on a 16-frame one, seen from the side, the front and the back on one shared clock.</p>
+      <figure class="narrow">
+        <video src="/making-of/mannequin.mp4" width="900" height="600" muted loop playsinline preload="metadata"></video>
+        <figcaption>The whole motion design of the project: one walk, one run, three views each. One arm stays bent because every hero carries something; with two swinging arms, the first test clip made the lantern vanish for a third of a second per cycle.</figcaption>
+      </figure>
+      <figure>
+        <video src="/making-of/three_ways.mp4" width="1200" height="500" muted loop playsinline preload="metadata"></video>
+        <figcaption>Three ways of asking for the same walk. A: the still as first frame, cycle of 29 frames. B: stills as references, 33 frames. C: references plus the mannequin, 24 frames, twice in two tries. The jump at the loop point, as a share of a normal frame-to-frame change: 0.44, 0.37, 0.08.</figcaption>
+      </figure>
+      <figure>
+        <video src="/making-of/one_request.mp4" width="1440" height="360" muted loop playsinline preload="metadata"></video>
+        <figcaption>What one request holds: the side still, the front still, the mannequin, and a prompt that gives each a role ("Video 1 is the run timing and body motion only, not its grey mannequin"). On the right, what comes back 15 to 25 seconds later, for 27.5 credits.</figcaption>
+      </figure>
+      <p class="text">Because every clip copies the same mannequin, every clip shares its timeline. The lead foot changes within one or two frames of the template in every view, so all sheets are cut at the same instant of the stride, and the game keeps a single frame counter: a hero can turn mid-step without its legs jumping. The same trick gives the run. A run is not a walk played faster, which makes a scurry; it has a moment with no foot on the ground and a longer push, so each step covers three times the distance.</p>
+      <figure>
+        <video src="/making-of/run_three_views.mp4" width="1200" height="400" muted loop playsinline preload="metadata"></video>
+        <figcaption>Emberwick's run from the three sides, as delivered. The page shows the left direction by mirroring the right one, as 2D games always have. The untouched file of one clip, with the content credentials the API embeds, is <a href="/making-of/original_clip.mp4">here</a>.</figcaption>
+      </figure>
+
+      <h2 id="sprites"><small>Step 5</small>From a clip to a sprite</h2>
+      <p class="text">Four operations, all plain code. <strong>Cut-out</strong>: a keyer is a model of the backdrop, not of the character. Each rule says what the backdrop can look like (its colour, its colour in shadow, its reflection on a glossy boot), and the hero is safe only because "no green on the hero" is written into every prompt. <strong>Loop</strong>: compare each frame with the frame one cycle later and keep the stretch where they agree best, on a multiple of the mannequin's period. <strong>Stabilise</strong>: spread any sideways creep evenly over the cycle. <strong>Pack</strong>: one box for all frames, one grid, one JSON file that says where the feet are and how fast the ground must move.</p>
+      <div class="player" id="player">
+        <canvas width="640" height="640" aria-label="A hero's animation playing in a loop"></canvas>
+        <div>
+          <em id="p-sentence"></em>
+          <div class="row" id="p-hero"></div>
+          <div class="row" id="p-gait"><button data-v="walk">walk</button><button data-v="run">run</button></div>
+          <div class="row" id="p-view"><button data-v="side">side</button><button data-v="front">front</button><button data-v="back">back</button></div>
+          <img class="sheetview" id="p-sheet" alt="The sprite sheet being played" />
+          <small id="p-info"></small>
+        </div>
+      </div>
+      <p class="text">The last number matters most in play. The code tracks the planted foot in the side view and stores how fast it retreats, in body heights per second. The game moves the hero at exactly that speed, so the foot that is down stays where it landed. The four runs have very different strides (the fox covers 1.09 body heights a second, the cook 1.82), so the town gives every hero the same speed and plays each run at its own cadence: the fox scurries at five steps a second, the cook lopes at three.</p>
+
+      <h2 id="qc"><small>Step 6</small>Checking without looking</h2>
+      <p class="text">"Is it the same character in every direction?" is too vague a question for a small vision model. It became a colour distance computed in code, since a costume's palette does not change when a figure turns, plus one yes/no question per line of the hero's own sheet. The loop and the feet need no model at all. And a check is only worth something once it has been seen to fail on a case that should fail.</p>
+      <div class="scroll">
+        <table>
+          <tr><th>Check</th><th>How</th><th>Good clips</th><th>Control that must fail</th></tr>
+          <tr><td>The loop closes</td><td>jump at the loop point / normal frame step</td><td>0.14 to 0.25</td><td>same clip cut on a wrong period: 2.0 to 2.5</td></tr>
+          <tr><td>Feet do not slide</td><td>how steadily the planted foot retreats</td><td>0.002 to 0.007</td><td>none at hand</td></tr>
+          <tr><td>Same colours as the still</td><td>Lab histogram distance</td><td>0.19 to 0.28</td><td>another hero's still: 0.57 to 0.73</td></tr>
+          <tr><td>Same hat, top, object</td><td>one closed question per line of the sheet, three frames per view</td><td>all yes</td><td>another hero's sheet: no, three times of three</td></tr>
+          <tr><td>Object in one hand</td><td>side of the picture, front against back</td><td>5 of 6 walks seen from behind</td><td>caught the sixth; two runs were caught by eye</td></tr>
+          <tr><td>Plain back</td><td>"is there a badge on the character's back?"</td><td>no</td><td>the old back still: yes</td></tr>
+        </table>
+      </div>
+      <p class="text">Two limits, stated plainly. Several thresholds have no failing example behind them; they sit above what good clips measure, not between good and bad. And the run clips were judged by measurement of the loop and by eye, not by this automatic pass, which was written for the walks.</p>
+      <div class="note"><b>An automatic retry is a spending decision.</b> The first time the retry branch ran, it was wrong to. A check failed two clips for boots of the "wrong" colour, because the hero sheet contradicted itself; the pipeline did what it was written to do, paid for a second clip, and adopted it although it was worse. Three rules came out of those 27.5 credits: find which stage is at fault before retrying any, never assume the second attempt is the better one, and keep the spending ceiling in the code path that spends. The ceiling is what stopped the next retry.</div>
+
+      <h2 id="world"><small>Step 7</small>A town made of flat pictures</h2>
+      <figure>
+        <img src="/making-of/pieces.webp" width="1600" height="1000" loading="lazy" alt="A sheet of cut-out set pieces: houses, a fountain, a well, market stalls, lamp posts, paper lanterns, trees, benches." />
+        <figcaption>The set is made of pieces, not one picture: a single image of a town cannot be walked in. Each piece is generated alone on green, cut out with the same keyer as the heroes, and placed by hand. 28 pieces, 6.3 MB with the heroes.</figcaption>
+      </figure>
+      <p class="text">The camera never turns, it only slides. A picture facing it is therefore never seen from the side, and depth comes from three cheap things: perspective between layers, drawing back to front in the order of each base line, and blur away from the hero. A hero walks behind the fountain and in front of the next tree with no special case.</p>
+      <figure class="narrow">
+        <img src="/making-of/lightmap.webp" width="720" height="520" loading="lazy" alt="A small dark blue image with warm blobs of light and dark patches: the town's light seen from above." />
+        <figcaption>All the lighting of the town is this image, 360 by 260 pixels, painted once on a canvas: a warm disc per lamp, lantern and lit window, a dark patch where something stands. Every shader reads it. Nothing is lit in real time, which is what lets a phone run it. It is painted again only when a lantern is lit.</figcaption>
+      </figure>
+      <p class="text">A hero's lit side follows the slope of that map, and its shadow is its own picture laid on the ground, pointing away from the lamps that reach it. After the scene come four passes written by hand: depth of field focused on the hero, which is what gives the miniature look, bloom at a quarter and at an eighth of the size, and a last one for the tone curve, the vignette and the grain. The sound is synthesised in the page: wind, a slow music box, crickets, footsteps, the lanterns chiming. There is no sound file.</p>
+      <figure class="narrow">
+        <img src="/making-of/moods.webp" width="1600" height="303" loading="lazy" alt="Three small mock-ups of a clay town: at dusk with lanterns, on a pastel morning, on a snowy night." />
+        <figcaption>Before building anything, three moods drawn with Klein, the heroes pasted in by a few lines of Python, to answer one question: do the sprites belong in such a set? Dusk with paper lanterns was chosen.</figcaption>
+      </figure>
+
+      <h2 id="numbers"><small>The count</small>Generated, kept, thrown away</h2>
+      <div class="scroll">
+        <table>
+          <tr><th>What</th><th class="n">Made</th><th class="n">Used</th><th>Where the rest went</th><th class="n">Cost</th></tr>
+          <tr><td>Video: method tests</td><td class="n">7</td><td class="n">0</td><td>three ways of asking, a repeat, front and back; one back view framed too tight</td><td class="n">190 credits</td></tr>
+          <tr><td>Video: four style tracks</td><td class="n">4</td><td class="n">0</td><td>one track chosen, its clip was a test</td><td class="n">110</td></tr>
+          <tr><td>Video: walks</td><td class="n">17</td><td class="n">12</td><td>the fox made again from a new sheet (3), a badge copied onto a back (1), a retry on a false alarm (1)</td><td class="n">467.5</td></tr>
+          <tr><td>Video: runs</td><td class="n">13</td><td class="n">12</td><td>one back view where the object changed hands</td><td class="n">357.5</td></tr>
+          <tr class="sum"><td>Video, all</td><td class="n">41</td><td class="n">24</td><td></td><td class="n">1,125 = $11.25</td></tr>
+          <tr><td>LoRA training pictures</td><td class="n">82</td><td class="n">47</td><td>sorted by eye; a reviewer later found four more that should have gone</td><td class="n">free, local</td></tr>
+          <tr><td>LoRA checkpoints</td><td class="n">17</td><td class="n">1</td><td>step 2,000 of 4,000</td><td class="n">$3.81 of GPU</td></tr>
+          <tr><td>Set pieces</td><td class="n">84</td><td class="n">28</td><td>a first batch of 38 thrown away whole (below), then two seeds per piece</td><td class="n">free, local</td></tr>
+          <tr><td>Other local images</td><td class="n">about 250</td><td class="n">12</td><td>style tracks, LoRA tests, probes, the heroes' stills and their retries</td><td class="n">free, local</td></tr>
+        </table>
+      </div>
+      <p class="text">All 41 video requests were delivered; none failed or was moderated. Prices are those of the launch discount of December 2026: a five-second clip with references cost 27.5 credits, $0.275. At list price the same clip is $0.55. A hero as shipped is six clips: $1.65 then, $3.30 at list price.</p>
+      <div class="bars" aria-label="Time for one hero">
+        <div><span>Sheet, stills, checks</span><span><i style="width: 43%"></i></span><span>2–3 min</span></div>
+        <div><span>Three walk clips</span><span><i style="width: 14%"></i></span><span>1 min</span></div>
+        <div><span>Sprites, quality control</span><span><i style="width: 36%"></i></span><span>2.5 min</span></div>
+        <div><span>Three run clips</span><span><i style="width: 14%"></i></span><span>1 min</span></div>
+      </div>
+      <p class="text">Measured on one RTX 3080 Ti for everything local. The rented GPU ran 4 h 13 for a training of 2 h 05: the difference is a system image to download, and an installation that took 68 minutes instead of 10 through three installation mistakes, about $0.90 of the $3.81.</p>
+
+      <h2 id="broke"><small>The honest part</small>What broke</h2>
+      <div class="broke">
+        <article><h3>A back view framed at the shoulders</h3><img src="/making-of/back_framing.webp" width="1200" height="596" loading="lazy" alt="Two frames of a hooded figure seen from behind: one cropped at the shoulders, one whole." /><p>Nothing in the prompt set the scale. One sentence fixed it: whole character, same position and scale as the mannequin, empty space above and below.</p><p class="fix">Since then quality control fails any clip whose figure touches the edge of the frame.</p></article>
+        <article><h3>The object changes hands behind the back</h3><video src="/making-of/hands.mp4" width="840" height="420" muted loop playsinline preload="metadata"></video><p>Left: the shell swaps hands twice a cycle (and the backdrop turned grey). In three back clips of eleven the object ended up on the wrong side. Likely cause: the second reference of a back clip is the front view, where the object sits on the other side of the picture.</p><p class="fix">One was mirrored for free, one retried with "never changes hands" (right). Back views are where this model fails.</p></article>
+        <article><h3>Evening light painted into the set</h3><img src="/making-of/pieces_baked.webp" width="1600" height="1000" loading="lazy" alt="The first batch of set pieces, tinted blue and purple." /><p>The houses' prompt asked for blue dusk light. The model painted blue blotches on the walls and the keyer punched holes through them. 38 pictures thrown away.</p><p class="fix">Lesson, learnt once already with a lantern's glow: light goes in the renderer, not in the picture. Pieces are generated in plain studio light.</p></article>
+        <article><h3>The shadow remover ate the boots</h3><p>A rule removed "backdrop colour, only darker" as cast shadow. A glossy black boot reflecting a green backdrop is exactly that, and soles were cut flat. For a while the video model took the blame.</p><p class="fix">The remover is now decided once per clip, from the share of the frame that looks like shadow: 16 % in the one clip that had one, under 0.5 % in nineteen others.</p></article>
+        <article><h3>Feet skating under a light thumb</h3><p>The body moved at speed × pressure, the animation at 0.55 + 0.45 × pressure: two curves that only meet at full pressure. Every test had held a key down, which is always full pressure. A reviewer measured 28 to 69 % of each step sliding on a phone.</p><p class="fix">One pace now drives both. Slide measured at nine pressures for four heroes: 0.0 %.</p></article>
+        <article><h3>A hero that shrank when she ran</h3><p>Each sheet is scaled so that its own cycle fills the cell, and Veyra holds her staff higher when she runs: 6 % smaller. Three rulers failed (figure height, height in the source clip, the top third of the figure) before one worked.</p><p class="fix">The head keeps its shape from clip to clip. The walk's head is searched for in the run at a range of sizes; the best match is the scale.</p></article>
+        <article><h3>Two eyes on a profile</h3><p>Human heroes show both bead eyes in side view. Not the wording (24 of 24 across four phrasings), not the LoRA (profiles drawn from text have one eye): it is the edit that turns the front view, which rotates the head and carries both eyes over.</p><p class="open">Not solved. Drawing the profile from text fixes the eye and loses the costume.</p></article>
+        <article><h3>A test that passed by luck</h3><p>The checks for swapping heroes began to fail one run in two after an unrelated change. They had only ever passed because every bystander stood still; once bystanders strolled, another could become the nearest between two lines of the test.</p><p class="fix">The tests now tell the bystanders to stay put.</p></article>
+      </div>
+
+      <h2 id="reviews"><small>Method</small>Reviewed by someone who did not build it</h2>
+      <p class="text">Before each milestone the work went to a separate reviewer, another AI agent that had built none of it, with one question: does this make you say wow, and if not, what is missing? Its answers were often no, and they changed the project more than any plan did: the lantern that vanished in a clip whose metrics were perfect, the cut soles, the cast too alike, the sliding feet. For the town alone:</p>
+      <div class="scroll">
+        <table>
+          <tr><th>Review</th><th>Wow at first look</th><th>Keeps playing</th><th>What it changed</th></tr>
+          <tr><td>First</td><td>not yet</td><td>not yet</td><td>a goal (nine lanterns to light), an action per hero taken from its sentence, the sentence visibly making the hero</td></tr>
+          <tr><td>Second</td><td>not yet</td><td>about one minute</td><td>cut-out bleed on three pieces, a real ending, a window on the hero behind things</td></tr>
+          <tr><td>Third</td><td>yes</td><td>about one minute, not two</td><td>the sliding feet, holes in the clock face, the camera ahead of a runner</td></tr>
+        </table>
+      </div>
+
+      <h2 id="limits"><small>Scope</small>What this does not do</h2>
+      <p class="text">Nothing is generated while you play. The four heroes were made ahead of time and the field at the top of the town replays their sentences; a public page wired to a paid API key would be someone else's bill. There is no attack and no idle animation: the action is a hop and what it does to the set, and a standing hero is the still its walk was made from. The pipeline was run on four heroes, all bipeds of about the same height; nothing here says how it holds for a quadruped or a giant. Its thresholds are tuned on about forty clips. And the town page knows its four heroes by name: adding a fifth means editing the layout, not typing.</p>
+
+      <h2 id="reproduce"><small>Take it</small>Reproduce it</h2>
+      <p class="text">The <a href="__REPO__">repository</a> holds the Python pipeline, the two ComfyUI workflows in API format, the AI Toolkit configuration, the agent's instructions, and the ledger of every paid call with its prompt. The LoRA weights are not distributed.</p>
+
+      <footer>
+        <p>Images: FLUX 3 Image Klein (open weights, FLUX Kommunity License) with a LoRA trained for this piece. Animation: FLUX 3.1 Video through the BFL API. Every character, picture and clip on this site is AI-generated; the sounds are synthesised in the page. All characters are original. This is a personal, non-commercial piece, not affiliated with or endorsed by Black Forest Labs.</p>
+        <p>By Mathis Biabiany, who made the art-direction and budget calls at each milestone and directed an AI coding agent that planned, wrote and checked the rest. <a href="/">Back to the town</a></p>
+      </footer>
+    </main>
+
+    <script type="module">
+      // Films play only while they are on screen.
+      const seen = new IntersectionObserver((list) => { for (const e of list) { if (e.isIntersecting) e.target.play().catch(() => {}); else e.target.pause(); } }, { threshold: 0.25 });
+      document.querySelectorAll('video').forEach((v) => seen.observe(v));
+
+      // The sprite player: the very sheets the town loads, drawn frame by frame.
+      const world = await (await fetch('/world/world.json')).json();
+      const el = (id) => document.getElementById(id);
+      const canvas = document.querySelector('#player canvas'), g = canvas.getContext('2d');
+      const state = { hero: 'librarian', gait: 'run', view: 'side' };
+      const images = new Map();
+      const image = (src) => { if (!images.has(src)) { const im = new Image(); im.src = `/world/${src}`; images.set(src, im); } return images.get(src); };
+      el('p-hero').innerHTML = world.heroes.map((h) => `<button data-v="${h.slug}">${h.name}</button>`).join('');
+      const current = () => { const h = world.heroes.find((x) => x.slug === state.hero), v = h.views[state.view]; return { h, walk: v, sheet: state.gait === 'run' && v.run ? v.run : v }; };
+      function refresh() {
+        for (const key of ['hero', 'gait', 'view']) el(`p-${key}`).querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.v === state[key]));
+        const { h, sheet } = current();
+        el('p-sentence').textContent = `“${h.sentence}”`;
+        el('p-sheet').src = `/world/${sheet.image}`;
+        el('p-info').textContent = `${sheet.frames} drawings a cycle (one in two of the clip's), ${sheet.cell[0]} × ${sheet.cell[1]} px each` + (sheet.groundSpeed ? `, ground speed ${sheet.groundSpeed.toFixed(2)} body heights a second.` : '. Front and back views take the side view\'s ground speed.');
+      }
+      for (const key of ['hero', 'gait', 'view']) el(`p-${key}`).addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) { state[key] = b.dataset.v; refresh(); } });
+      refresh();
+      function draw(now) {
+        requestAnimationFrame(draw);
+        const { sheet } = current(), im = image(sheet.image);
+        g.clearRect(0, 0, canvas.width, canvas.height);
+        if (!im.complete || !im.naturalWidth) return;
+        const i = Math.floor((now / 1000) * sheet.fps * (state.gait === 'run' ? 1.3 : 2.25)) % sheet.frames;
+        const [cw, ch] = sheet.cell, tall = 500 / (sheet.scale || 1), wide = (tall * cw) / ch;
+        const x = canvas.width / 2 - wide * sheet.anchor[0], y = 590 - tall * sheet.anchor[1];
+        g.fillStyle = 'rgba(0, 0, 0, 0.35)'; g.beginPath(); g.ellipse(canvas.width / 2, 590, 130, 26, 0, 0, 7); g.fill();
+        g.drawImage(im, (i % sheet.cols) * cw, Math.floor(i / sheet.cols) * ch, cw, ch, x, y, wide, tall);
+      }
+      requestAnimationFrame(draw);
+    </script>
+  </body>
+</html>

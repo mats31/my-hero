@@ -1,0 +1,4 @@
+{
+  "cap_usd": 15.0,
+  "note": "Ceiling for the LoRA training run on Runpod (RTX 4090, on demand). pipeline/runpod.py refuses to cross it."
+}

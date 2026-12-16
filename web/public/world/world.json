@@ -1,0 +1,611 @@
+{
+ "pieces": {
+  "house_tall": {
+   "image": "pieces/house_tall.webp",
+   "w": 308,
+   "h": 640
+  },
+  "house_wide": {
+   "image": "pieces/house_wide.webp",
+   "w": 640,
+   "h": 420
+  },
+  "house_bakery": {
+   "image": "pieces/house_bakery.webp",
+   "w": 554,
+   "h": 640
+  },
+  "house_inn": {
+   "image": "pieces/house_inn.webp",
+   "w": 581,
+   "h": 640
+  },
+  "house_round": {
+   "image": "pieces/house_round.webp",
+   "w": 640,
+   "h": 601
+  },
+  "house_tower": {
+   "image": "pieces/house_tower.webp",
+   "w": 212,
+   "h": 640
+  },
+  "house_shop": {
+   "image": "pieces/house_shop.webp",
+   "w": 618,
+   "h": 640
+  },
+  "house_small": {
+   "image": "pieces/house_small.webp",
+   "w": 554,
+   "h": 640
+  },
+  "lamp_post": {
+   "image": "pieces/lamp_post.webp",
+   "w": 255,
+   "h": 640
+  },
+  "fountain": {
+   "image": "pieces/fountain.webp",
+   "w": 640,
+   "h": 564
+  },
+  "well": {
+   "image": "pieces/well.webp",
+   "w": 443,
+   "h": 640
+  },
+  "stall": {
+   "image": "pieces/stall.webp",
+   "w": 640,
+   "h": 561
+  },
+  "barrels": {
+   "image": "pieces/barrels.webp",
+   "w": 424,
+   "h": 640
+  },
+  "bench": {
+   "image": "pieces/bench.webp",
+   "w": 640,
+   "h": 473
+  },
+  "signpost": {
+   "image": "pieces/signpost.webp",
+   "w": 364,
+   "h": 640
+  },
+  "tree": {
+   "image": "pieces/tree.webp",
+   "w": 552,
+   "h": 640
+  },
+  "cart": {
+   "image": "pieces/cart.webp",
+   "w": 569,
+   "h": 640
+  },
+  "fence": {
+   "image": "pieces/fence.webp",
+   "w": 640,
+   "h": 331
+  },
+  "lantern": {
+   "image": "pieces/lantern.webp",
+   "w": 255,
+   "h": 256
+  },
+  "cloud": {
+   "image": "pieces/cloud.webp",
+   "w": 256,
+   "h": 132
+  },
+  "seagull": {
+   "image": "pieces/seagull.webp",
+   "w": 256,
+   "h": 107
+  },
+  "pumpkin": {
+   "image": "pieces/pumpkin.webp",
+   "w": 256,
+   "h": 256
+  },
+  "loaf": {
+   "image": "pieces/loaf.webp",
+   "w": 256,
+   "h": 138
+  },
+  "house_tall_b": {
+   "image": "pieces/house_tall_b.webp",
+   "w": 409,
+   "h": 640
+  },
+  "house_inn_b": {
+   "image": "pieces/house_inn_b.webp",
+   "w": 640,
+   "h": 615
+  },
+  "house_round_b": {
+   "image": "pieces/house_round_b.webp",
+   "w": 623,
+   "h": 640
+  },
+  "house_bakery_b": {
+   "image": "pieces/house_bakery_b.webp",
+   "w": 640,
+   "h": 589
+  },
+  "tree_b": {
+   "image": "pieces/tree_b.webp",
+   "w": 543,
+   "h": 640
+  }
+ },
+ "heroes": [
+  {
+   "name": "Veyra",
+   "class": "Storm Shepherdess",
+   "sentence": "a storm shepherdess with long silver hair who herds clouds with a crooked staff",
+   "stats": {
+    "strength": 6,
+    "wit": 8,
+    "charm": 9,
+    "speed": 3
+   },
+   "slug": "shepherdess",
+   "views": {
+    "side": {
+     "image": "heroes/shepherdess_side.webp",
+     "cols": 7,
+     "rows": 2,
+     "frames": 12,
+     "idle": 12,
+     "cell": [
+      218,
+      320
+     ],
+     "anchor": [
+      0.4903,
+      0.9922
+     ],
+     "fps": 12.0,
+     "groundSpeed": 0.3731,
+     "run": {
+      "image": "heroes/shepherdess_side_run.webp",
+      "cols": 4,
+      "rows": 2,
+      "frames": 8,
+      "cell": [
+       248,
+       320
+      ],
+      "anchor": [
+       0.4823,
+       0.9932
+      ],
+      "fps": 12.0,
+      "groundSpeed": 1.4324,
+      "scale": 0.94
+     }
+    },
+    "front": {
+     "image": "heroes/shepherdess_front.webp",
+     "cols": 7,
+     "rows": 2,
+     "frames": 12,
+     "idle": 12,
+     "cell": [
+      236,
+      320
+     ],
+     "anchor": [
+      0.5686,
+      0.9927
+     ],
+     "fps": 12.0,
+     "groundSpeed": null,
+     "run": {
+      "image": "heroes/shepherdess_front_run.webp",
+      "cols": 4,
+      "rows": 2,
+      "frames": 8,
+      "cell": [
+       238,
+       320
+      ],
+      "anchor": [
+       0.5189,
+       0.9933
+      ],
+      "fps": 12.0,
+      "groundSpeed": null,
+      "scale": 0.925
+     }
+    },
+    "back": {
+     "image": "heroes/shepherdess_back.webp",
+     "cols": 7,
+     "rows": 2,
+     "frames": 12,
+     "idle": 12,
+     "cell": [
+      236,
+      320
+     ],
+     "anchor": [
+      0.475,
+      0.9923
+     ],
+     "fps": 12.0,
+     "groundSpeed": null,
+     "run": {
+      "image": "heroes/shepherdess_back_run.webp",
+      "cols": 4,
+      "rows": 2,
+      "frames": 8,
+      "cell": [
+       240,
+       320
+      ],
+      "anchor": [
+       0.468,
+       0.9925
+      ],
+      "fps": 12.0,
+      "groundSpeed": null,
+      "scale": 0.92
+     }
+    }
+   }
+  },
+  {
+   "name": "Fenn",
+   "class": "Lighthouse Keeper",
+   "sentence": "a shy lighthouse keeper who talks to seagulls",
+   "stats": {
+    "strength": 2,
+    "wit": 5,
+    "charm": 7,
+    "speed": 3
+   },
+   "slug": "keeper",
+   "views": {
+    "side": {
+     "image": "heroes/keeper_side.webp",
+     "cols": 7,
+     "rows": 2,
+     "frames": 12,
+     "idle": 12,
+     "cell": [
+      148,
+      320
+     ],
+     "anchor": [
+      0.4934,
+      0.9923
+     ],
+     "fps": 12.0,
+     "groundSpeed": 0.3683,
+     "run": {
+      "image": "heroes/keeper_side_run.webp",
+      "cols": 4,
+      "rows": 2,
+      "frames": 8,
+      "cell": [
+       196,
+       320
+      ],
+      "anchor": [
+       0.4464,
+       0.9925
+      ],
+      "fps": 12.0,
+      "groundSpeed": 1.3887,
+      "scale": 1.015
+     }
+    },
+    "front": {
+     "image": "heroes/keeper_front.webp",
+     "cols": 7,
+     "rows": 2,
+     "frames": 12,
+     "idle": 12,
+     "cell": [
+      168,
+      320
+     ],
+     "anchor": [
+      0.4996,
+      0.9927
+     ],
+     "fps": 12.0,
+     "groundSpeed": null,
+     "run": {
+      "image": "heroes/keeper_front_run.webp",
+      "cols": 4,
+      "rows": 2,
+      "frames": 8,
+      "cell": [
+       182,
+       320
+      ],
+      "anchor": [
+       0.4914,
+       0.9928
+      ],
+      "fps": 12.0,
+      "groundSpeed": null,
+      "scale": 1.01
+     }
+    },
+    "back": {
+     "image": "heroes/keeper_back.webp",
+     "cols": 7,
+     "rows": 2,
+     "frames": 12,
+     "idle": 12,
+     "cell": [
+      172,
+      320
+     ],
+     "anchor": [
+      0.5052,
+      0.9925
+     ],
+     "fps": 12.0,
+     "groundSpeed": null,
+     "run": {
+      "image": "heroes/keeper_back_run.webp",
+      "cols": 4,
+      "rows": 2,
+      "frames": 8,
+      "cell": [
+       172,
+       320
+      ],
+      "anchor": [
+       0.4944,
+       0.9926
+      ],
+      "fps": 12.0,
+      "groundSpeed": null,
+      "scale": 0.99
+     }
+    }
+   }
+  },
+  {
+   "name": "Emberwick",
+   "class": "Spell Whisperer",
+   "sentence": "a fox librarian who whispers spells",
+   "stats": {
+    "strength": 2,
+    "wit": 9,
+    "charm": 8,
+    "speed": 3
+   },
+   "slug": "librarian",
+   "views": {
+    "side": {
+     "image": "heroes/librarian_side.webp",
+     "cols": 7,
+     "rows": 2,
+     "frames": 12,
+     "idle": 12,
+     "cell": [
+      224,
+      320
+     ],
+     "anchor": [
+      0.4945,
+      0.9929
+     ],
+     "fps": 12.0,
+     "groundSpeed": 0.3404,
+     "run": {
+      "image": "heroes/librarian_side_run.webp",
+      "cols": 4,
+      "rows": 2,
+      "frames": 8,
+      "cell": [
+       224,
+       320
+      ],
+      "anchor": [
+       0.5507,
+       0.9924
+      ],
+      "fps": 12.0,
+      "groundSpeed": 1.0882,
+      "scale": 0.98
+     }
+    },
+    "front": {
+     "image": "heroes/librarian_front.webp",
+     "cols": 7,
+     "rows": 2,
+     "frames": 12,
+     "idle": 12,
+     "cell": [
+      192,
+      320
+     ],
+     "anchor": [
+      0.4937,
+      0.9927
+     ],
+     "fps": 12.0,
+     "groundSpeed": null,
+     "run": {
+      "image": "heroes/librarian_front_run.webp",
+      "cols": 4,
+      "rows": 2,
+      "frames": 8,
+      "cell": [
+       188,
+       320
+      ],
+      "anchor": [
+       0.4754,
+       0.9926
+      ],
+      "fps": 12.0,
+      "groundSpeed": null,
+      "scale": 0.99
+     }
+    },
+    "back": {
+     "image": "heroes/librarian_back.webp",
+     "cols": 7,
+     "rows": 2,
+     "frames": 12,
+     "idle": 12,
+     "cell": [
+      212,
+      320
+     ],
+     "anchor": [
+      0.5196,
+      0.9921
+     ],
+     "fps": 12.0,
+     "groundSpeed": null,
+     "run": {
+      "image": "heroes/librarian_back_run.webp",
+      "cols": 4,
+      "rows": 2,
+      "frames": 8,
+      "cell": [
+       196,
+       320
+      ],
+      "anchor": [
+       0.5403,
+       0.9926
+      ],
+      "fps": 12.0,
+      "groundSpeed": null,
+      "scale": 0.98
+     }
+    }
+   }
+  },
+  {
+   "name": "Silas",
+   "class": "Retired Pirate Cook",
+   "sentence": "a retired pirate cook who carries a wooden spoon like a sword",
+   "stats": {
+    "strength": 6,
+    "wit": 5,
+    "charm": 7,
+    "speed": 3
+   },
+   "slug": "cook",
+   "views": {
+    "side": {
+     "image": "heroes/cook_side.webp",
+     "cols": 7,
+     "rows": 2,
+     "frames": 12,
+     "idle": 12,
+     "cell": [
+      168,
+      320
+     ],
+     "anchor": [
+      0.4999,
+      0.9922
+     ],
+     "fps": 12.0,
+     "groundSpeed": 0.3731,
+     "run": {
+      "image": "heroes/cook_side_run.webp",
+      "cols": 4,
+      "rows": 2,
+      "frames": 8,
+      "cell": [
+       240,
+       320
+      ],
+      "anchor": [
+       0.4359,
+       0.9937
+      ],
+      "fps": 12.0,
+      "groundSpeed": 1.8151,
+      "scale": 0.99
+     }
+    },
+    "front": {
+     "image": "heroes/cook_front.webp",
+     "cols": 7,
+     "rows": 2,
+     "frames": 12,
+     "idle": 12,
+     "cell": [
+      210,
+      320
+     ],
+     "anchor": [
+      0.5377,
+      0.9926
+     ],
+     "fps": 12.0,
+     "groundSpeed": null,
+     "run": {
+      "image": "heroes/cook_front_run.webp",
+      "cols": 4,
+      "rows": 2,
+      "frames": 8,
+      "cell": [
+       236,
+       320
+      ],
+      "anchor": [
+       0.5444,
+       0.993
+      ],
+      "fps": 12.0,
+      "groundSpeed": null,
+      "scale": 1.025
+     }
+    },
+    "back": {
+     "image": "heroes/cook_back.webp",
+     "cols": 7,
+     "rows": 2,
+     "frames": 12,
+     "idle": 12,
+     "cell": [
+      212,
+      320
+     ],
+     "anchor": [
+      0.4444,
+      0.9923
+     ],
+     "fps": 12.0,
+     "groundSpeed": null,
+     "run": {
+      "image": "heroes/cook_back_run.webp",
+      "cols": 4,
+      "rows": 2,
+      "frames": 8,
+      "cell": [
+       230,
+       320
+      ],
+      "anchor": [
+       0.4197,
+       0.9919
+      ],
+      "fps": 12.0,
+      "groundSpeed": null,
+      "scale": 0.95
+     }
+    }
+   }
+  }
+ ],
+ "ground": "ground.webp"
+}

@@ -1,0 +1,73 @@
+# AI Toolkit config for the clay puppet style LoRA.
+# Settings follow BFL's published recipe for FLUX 3 Image Klein (rank 32, lr 1e-4,
+# 200 warmup steps then constant, 4000 steps, timestep_type shift).
+# Train on the BASE checkpoint; the LoRA is then used on the distilled one.
+# Paths are those of the rented machine, where this folder is copied to /workspace/lora/.
+# Started by remote_train.sh: python run.py /workspace/lora/clay_lora.yaml
+# Smoke test first: steps 50, save_every 25, sample_every 25.
+job: extension
+config:
+  name: clay-puppet-lora
+  process:
+  - type: diffusion_trainer
+    training_folder: /workspace/output
+    device: cuda:0
+    network:
+      type: lora
+      linear: 32
+      linear_alpha: 32
+    save:
+      dtype: bf16
+      save_every: 250          # 16 checkpoints of about 160 MB
+      max_step_saves_to_keep: 16
+    datasets:
+    - folder_path: /workspace/train   # runs/j1/dataset/train: 47 images, 47 captions
+      caption_ext: txt
+      resolution:
+      - 1024
+      cache_latents_to_disk: true
+    train:
+      batch_size: 1
+      steps: 4000
+      lr: 1e-4
+      optimizer: adamw
+      optimizer_params:
+        betas:
+        - 0.9
+        - 0.95
+      lr_scheduler: constant_with_warmup
+      lr_scheduler_params:
+        num_warmup_steps: 200
+      noise_scheduler: flowmatch
+      gradient_checkpointing: true
+      dtype: bf16
+      timestep_type: shift
+    model:
+      name_or_path: black-forest-labs/flux-3-image-klein-base
+      arch: flux3
+    sample:
+      sampler: flowmatch
+      sample_every: 250
+      width: 1024
+      height: 1024
+      seed: 42
+      walk_seed: false
+      guidance_scale: 3.5
+      sample_steps: 30
+      neg: ''
+      samples:
+      # 1. control: no trigger, must stay plain Klein
+      - prompt: full-body front view of a young baker woman with a white cap and a flour-dusted blue apron, holding a round loaf of bread, standing upright, whole figure in frame, plain flat green background
+        seed: 42
+      # 2. same sentence with the trigger: the look must appear
+      - prompt: vqx, full-body front view of a young baker woman with a white cap and a flour-dusted blue apron, holding a round loaf of bread, standing upright, whole figure in frame, plain flat green background
+        seed: 42
+      # 3. a hero the set never shows, in profile: the view the pipeline needs most
+      - prompt: vqx, full-body strict side view facing right of a tall pirate captain with a black tricorn hat, a long red coat, a wooden peg leg and a brass spyglass in the right hand, standing upright, whole figure in frame, plain flat green background
+        seed: 42
+      # 4. a non-human seen from behind
+      - prompt: vqx, full-body back view of a small dragon-folk mage with blue scales, folded wings, a long tail and a yellow scarf, holding a crystal wand, standing upright, whole figure in frame, plain flat green background
+        seed: 42
+      # 5. leak test: far from the set. The trigger should change the look, not add a puppet on green.
+      - prompt: vqx, a lighthouse on a rocky cliff at dusk, waves below, a small boat in the distance
+        seed: 123

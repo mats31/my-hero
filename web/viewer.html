@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Sprite viewer</title>
+    <style>
+      html, body { margin: 0; height: 100%; background: #14121c; overflow: hidden; }
+      canvas { display: block; width: 100vw; height: 100vh; touch-action: none; }
+      #hud {
+        position: fixed; left: 16px; bottom: 14px; color: #d8d2c4; opacity: 0.75;
+        font: 13px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; pointer-events: none;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="hud"></div>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

@@ -1,0 +1,5 @@
+{
+  "cap_credits": 1180.0,
+  "note": "Ceiling for paid BFL calls, in credits, cumulative. pipeline/bfl.py refuses any call that would cross it.",
+  "credits_bought": 2000.0
+}

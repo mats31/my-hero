@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+    <link rel="preload" as="image" href="/poster.webp" />
+    <meta name="theme-color" content="#141226" />
+    <title>Type a hero, play it</title>
+    <meta name="description" content="Four heroes, each made from one typed sentence: animated clay puppets you can play in a small town at dusk. With the making-of of the pipeline behind them." />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="Type a hero, play it" />
+    <meta property="og:description" content="Four heroes, each made from one typed sentence. Play them in a small town at dusk." />
+    <meta property="og:url" content="__SITE__/" />
+    <meta property="og:image" content="__SITE__/og.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23171530'/%3E%3Cpath d='M16 4l2.7 9.3L28 16l-9.3 2.7L16 28l-2.7-9.3L4 16l9.3-2.7z' fill='%23ffc56e'/%3E%3C/svg%3E" />
+    <style>
+      :root { --ink: #f4ead8; --dim: rgba(244, 234, 216, 0.62); --glass: rgba(22, 20, 44, 0.62); --line: rgba(255, 214, 150, 0.28); --warm: #ffc56e; }
+      * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+      html, body { margin: 0; height: 100%; background: #0d0c1a; overflow: hidden; color: var(--ink); font: 15px/1.4 ui-rounded, "Avenir Next", "Segoe UI", system-ui, sans-serif; overscroll-behavior: none; }
+      canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; outline: none; }
+      button { font: inherit; color: inherit; cursor: pointer; }
+      .glass { background: var(--glass); border: 1px solid var(--line); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+
+      #top { z-index: 3; position: fixed; left: 50%; top: calc(14px + env(safe-area-inset-top)); transform: translateX(-50%); width: min(620px, calc(100vw - 24px)); display: flex; flex-direction: column; align-items: center; gap: 8px; }
+      #field { width: 100%; display: flex; align-items: center; gap: 10px; padding: 11px 16px; border-radius: 16px; text-align: left; }
+      #field .mark { color: var(--warm); font-weight: 700; }
+      #sentence { flex: 1; min-height: 1.4em; font: italic 18px/1.35 "Iowan Old Style", Palatino, Georgia, serif; }
+      #sentence.typing::after { content: ""; display: inline-block; width: 2px; height: 1.05em; margin-left: 2px; vertical-align: -0.15em; background: var(--warm); animation: blink 1s steps(2) infinite; }
+      #field .more { color: var(--dim); font-size: 12px; white-space: nowrap; }
+      @keyframes blink { 50% { opacity: 0; } }
+      #card { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 4px 14px; padding: 6px 14px; border-radius: 999px; font-size: 13px; transition: opacity 0.4s, transform 0.4s; }
+      #card.off { opacity: 0; transform: translateY(-6px); }
+      #card b { font-size: 15px; letter-spacing: 0.02em; }
+      #card .cls { color: var(--dim); }
+      #roster { width: 100%; border-radius: 16px; padding: 6px; display: none; }
+      #roster.open { display: block; }
+      #roster button { display: block; width: 100%; padding: 9px 12px; border: 0; border-radius: 11px; background: none; text-align: left; }
+      #roster button:hover, #roster button:focus-visible { background: rgba(255, 214, 150, 0.12); outline: none; }
+      #roster em { font: italic 16px "Iowan Old Style", Palatino, Georgia, serif; }
+      #roster small { display: block; color: var(--dim); }
+      #roster p { margin: 6px 12px 8px; color: var(--dim); font-size: 12px; transition: color 0.3s; }
+      #roster p.nudge { color: var(--warm); }
+      a { color: var(--warm); text-underline-offset: 2px; }
+
+      #tag { position: fixed; left: 0; top: 0; padding: 7px 13px; border-radius: 999px; font-size: 13px; white-space: nowrap; pointer-events: none; opacity: 0; z-index: 2; transition: opacity 0.2s; will-change: transform; }
+      #tag.on { opacity: 1; pointer-events: auto; }
+      #count { position: fixed; left: calc(14px + env(safe-area-inset-left)); bottom: calc(16px + env(safe-area-inset-bottom)); padding: 6px 13px; border-radius: 999px; font-size: 12.5px; color: var(--dim); transition: opacity 0.6s, color 0.6s; opacity: 0; pointer-events: none; }
+      #count.on { opacity: 1; }
+      #count.done { pointer-events: auto; cursor: pointer; }
+      #fin { position: fixed; left: 0; right: 0; top: 30%; text-align: center; font: italic 600 clamp(26px, 5vw, 52px) Georgia, 'Times New Roman', serif; color: #ffe9c4; text-shadow: 0 0 18px rgba(255, 170, 70, 0.9), 0 2px 30px rgba(40, 10, 60, 0.8); opacity: 0; transform: translateY(12px); transition: opacity 1.4s, transform 2.4s; pointer-events: none; padding: 0 20px; }
+      #fin.on { opacity: 1; transform: none; }
+      #count.done { color: var(--warm); }
+      #count b { color: var(--warm); font-weight: 600; }
+      .far { position: fixed; left: 0; top: 0; width: 22px; height: 22px; margin: -11px 0 0 -11px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; font-weight: 700; opacity: 0; transition: opacity 0.3s; pointer-events: none; will-change: transform; }
+      .far.on { opacity: 0.9; }
+      .far::after { content: ""; position: absolute; left: 50%; top: -7px; margin-left: -4px; border: 4px solid transparent; border-bottom-color: var(--warm); transform-origin: 4px 18px; transform: rotate(var(--turn, 0rad)); }
+      #fly { position: fixed; inset: 0; pointer-events: none; z-index: 4; overflow: hidden; }
+      #fly span { position: absolute; left: 0; top: 0; color: #ffe2a8; text-shadow: 0 0 10px #ffb648, 0 0 3px #fff; will-change: transform, opacity; }
+      kbd { display: inline-block; min-width: 1.5em; padding: 0 5px; margin-left: 6px; border: 1px solid var(--line); border-radius: 5px; font: 600 11px/1.6 ui-monospace, Menlo, monospace; text-align: center; color: var(--warm); }
+      #hint { position: fixed; left: 50%; bottom: calc(16px + env(safe-area-inset-bottom)); transform: translateX(-50%); padding: 6px 14px; border-radius: 999px; font-size: 12.5px; color: var(--dim); white-space: nowrap; transition: opacity 0.8s; pointer-events: none; }
+      #hint.off { opacity: 0; }
+      @media (max-width: 480px) { #hint { white-space: normal; width: max-content; max-width: calc(100vw - 150px); text-align: center; border-radius: 16px; } }
+      @media (max-height: 480px) { body.touch #hint { bottom: auto !important; top: calc(62px + env(safe-area-inset-top)); } #card { display: none; } }
+
+      .round { position: fixed; display: grid; place-items: center; border-radius: 50%; user-select: none; -webkit-user-select: none; touch-action: none; }
+      #mute { right: calc(12px + env(safe-area-inset-right)); top: calc(14px + env(safe-area-inset-top)); width: 40px; height: 40px; font-size: 16px; }
+      #about { right: calc(12px + env(safe-area-inset-right)); top: calc(62px + env(safe-area-inset-top)); width: 40px; height: 40px; font: 600 16px Georgia, serif; text-decoration: none; color: var(--ink); z-index: 3; }
+      #act { right: calc(22px + env(safe-area-inset-right)); bottom: calc(34px + env(safe-area-inset-bottom)); width: 78px; height: 78px; font-size: 30px; color: var(--warm); }
+      #swap { right: calc(112px + env(safe-area-inset-right)); bottom: calc(26px + env(safe-area-inset-bottom)); width: 60px; height: 60px; font-size: 22px; opacity: 0.35; transition: opacity 0.2s, transform 0.2s; }
+      #swap.on { opacity: 1; transform: scale(1.08); border-color: var(--warm); }
+      #act:active, #swap:active { transform: scale(0.94); }
+      #stick { position: fixed; width: 116px; height: 116px; margin: -58px 0 0 -58px; border-radius: 50%; pointer-events: none; opacity: 0; transition: opacity 0.15s; }
+      #stick.on { opacity: 1; }
+      #stick i { position: absolute; left: 50%; top: 50%; width: 48px; height: 48px; margin: -24px 0 0 -24px; border-radius: 50%; background: rgba(255, 214, 150, 0.55); }
+      body:not(.touch) #act, body:not(.touch) #swap, body:not(.touch) #stick { display: none; }
+      body.touch #hint kbd { display: none; }
+      body.touch #hint { bottom: calc(128px + env(safe-area-inset-bottom)); }
+      body.touch #count { bottom: calc(40px + env(safe-area-inset-bottom)); }
+      @media (max-width: 560px) { #sentence { font-size: 16px; } #field .more { font-size: 11px; } #top { width: calc(100vw - 76px); left: 12px; transform: none; } }
+
+      /* The loader shows the town at once, as a small soft picture, while the real one downloads. */
+      #loader { position: fixed; inset: 0; display: grid; place-items: center; background: #0d0c1a url(/poster.webp) center / cover no-repeat; transition: opacity 0.9s; z-index: 5; }
+      #loader::before { content: ""; position: absolute; inset: 0; background: radial-gradient(closest-side, rgba(13, 12, 26, 0.34), rgba(13, 12, 26, 0.66)); }
+      #loader div { position: relative; }
+      #loader h1 { margin: 0 0 6px; color: #fff3dc; font: italic 600 clamp(30px, 6.4vw, 54px)/1.1 "Iowan Old Style", Palatino, Georgia, serif; text-shadow: 0 2px 18px rgba(20, 8, 40, 0.9); }
+      #loader.off { opacity: 0; pointer-events: none; }
+      #loader div { text-align: center; color: var(--dim); font: italic 17px "Iowan Old Style", Palatino, Georgia, serif; }
+      #loader b { display: block; width: 180px; height: 3px; margin: 14px auto 0; border-radius: 2px; background: rgba(255, 255, 255, 0.12); overflow: hidden; }
+      #loader b i { display: block; width: 0; height: 100%; background: var(--warm); transition: width 0.2s; }
+    </style>
+  </head>
+  <body>
+    <div id="top">
+      <button id="field" class="glass" aria-haspopup="listbox" aria-expanded="false" aria-label="The sentence that made this hero. Open the list of heroes.">
+        <span class="mark">&#10095;</span><span id="sentence"></span><span class="more">4 heroes &#9662;</span>
+      </button>
+      <div id="card" class="glass off"><b id="name"></b><span class="cls" id="class"></span></div>
+      <div id="roster" class="glass" role="listbox"></div>
+    </div>
+    <div id="tag" class="glass"></div>
+    <div id="count" class="glass"></div>
+    <div id="fin" aria-live="polite">The whole town is lit</div>
+    <div id="fly"></div>
+    <div id="hint" class="glass"></div>
+    <div id="stick" class="glass"><i></i></div>
+    <button id="swap" class="round glass" aria-label="Play as the hero next to you">&#8644;</button>
+    <button id="act" class="round glass" aria-label="Action">&#10022;</button>
+    <button id="mute" class="round glass" aria-label="Sound on or off">&#9835;</button>
+    <a id="about" class="round glass" href="/making-of.html" aria-label="How this was made: the making-of" title="How this was made">?</a>
+    <div id="loader"><div><h1>Type a hero, play it</h1><span>Setting the table&hellip;</span><b><i></i></b></div></div>
+    <script type="module" src="/src/world/main.js"></script>
+  </body>
+</html>

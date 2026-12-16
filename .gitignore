@@ -1,0 +1,32 @@
+# secrets
+.env
+.env.*
+!.env.example
+
+# local tooling and caches (uv binary, private Python, package cache)
+.tools/
+.cache/
+.venv/
+
+# third-party checkouts and model weights
+vendor/
+
+# generated media: raw clips and intermediates stay local, curated outputs are committed explicitly
+runs/
+
+# node
+node_modules/
+dist/
+.vercel/
+
+# python
+__pycache__/
+*.pyc
+
+# keys generated for rented machines
+.secrets/
+
+# private working notes
+PROJECT_BRIEF.md
+JOURNAL.md
+drafts/
