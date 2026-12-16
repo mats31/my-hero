@@ -18,6 +18,15 @@ const state = (page) => page.evaluate(() => { const w = window.__world, p = w.pl
 const wait = (page, ms) => page.waitForTimeout(ms);
 // The headless browser draws a few pictures a second and the world's clock follows the pictures:
 // a check that waits a fixed time on the wall measures the machine. These wait for the thing itself.
+// Stand next to another hero (not `skip`), everyone standing still. The two others are sent to
+// the far side of the square: one of them wandering between the lens and the player steps
+// aside, the name tag followed it and a click on the tag never found it still.
+const meet = (page, skip) => page.evaluate((skip) => {
+  const w = window.__world, others = w.heroes.filter((h) => h !== w.player), o = others.find((h) => h.slug !== skip);
+  let i = 0;
+  for (const h of others) { h.brain.wait = 99; h.brain.side = 0; if (h !== o) { h.x = (o.x > 0 ? -7 : 6) + 1.2 * i++; h.z = 3.6; } }
+  w.player.x = o.x - 0.9; w.player.z = o.z;
+}, skip);
 const until = async (page, test, ms = 20000) => { const t0 = Date.now(); let s; do { s = await state(page); if (test(s)) break; await wait(page, 120); } while (Date.now() - t0 < ms); return s; };
 
 // ---- desktop
@@ -61,7 +70,7 @@ const until = async (page, test, ms = 20000) => { const t0 = Date.now(); let s; 
   check('the burst lights a lantern on the ground', lit >= 1 && (await page.textContent('#count')).includes('lanterns lit'), `${lit} lit`);
 
   // walk up to another hero and take over
-  await page.evaluate(() => { const w = window.__world, o = w.heroes.find((h) => h !== w.player); w.heroes.forEach((h) => { if (h !== w.player) h.brain.wait = 99; }); w.player.x = o.x - 0.9; w.player.z = o.z; });
+  await meet(page);
   await wait(page, 500);
   const s7 = await state(page);
   await page.screenshot({ path: `${OUT}t_near.png` });
@@ -69,7 +78,7 @@ const until = async (page, test, ms = 20000) => { const t0 = Date.now(); let s; 
   await page.locator('#tag').click(); await wait(page, 1800);
   const s8 = await state(page);
   check('clicking the name tag plays the other hero', s8.slug === s7.near, `${s7.slug} -> ${s8.slug}`);
-  await page.evaluate(() => { const w = window.__world, o = w.heroes.find((h) => h !== w.player && h.slug !== 'shepherdess'); w.heroes.forEach((h) => { if (h !== w.player) h.brain.wait = 99; }); w.player.x = o.x - 0.9; w.player.z = o.z; });
+  await meet(page, 'shepherdess');
   await wait(page, 500);
   const before = await state(page);
   await page.keyboard.press('KeyE'); await wait(page, 1500);
@@ -107,7 +116,7 @@ const until = async (page, test, ms = 20000) => { const t0 = Date.now(); let s; 
   await page.screenshot({ path: `${OUT}t_phone_action.png` });
   check('phone: the action button works', s2.hop >= 0);
   check('phone: touch controls are shown', await page.locator('#act').isVisible());
-  await page.evaluate(() => { const w = window.__world, o = w.heroes.find((h) => h !== w.player); w.heroes.forEach((h) => { if (h !== w.player) h.brain.wait = 99; }); w.player.x = o.x - 0.9; w.player.z = o.z; });
+  await meet(page);
   await wait(page, 3000); // the camera has to settle on the new spot before the tag is read
   const s3 = await state(page);
   const spot = await page.evaluate(() => { const r = document.getElementById('tag').getBoundingClientRect(); return [r.left + r.width / 2, r.bottom + 40]; });

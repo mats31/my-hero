@@ -16,7 +16,7 @@ try {
     await page.goto(`${process.env.WORLD_URL || 'http://127.0.0.1:5173/'}?manual=1&${q}`);
     await page.waitForFunction(() => window.__world?.heroes.length === 4, null, { timeout: 120000 });
     await page.evaluate((place) => { (0, eval)(place); for (let i = 0; i < 90; i++) window.__world.step(1 / 30); }, place);
-    if (name === 'og') await page.addStyleTag({ content: '#hint, #about, #mute { display: none !important; }' });
+    if (name === 'og') await page.addStyleTag({ content: '#hint, #about, #mute, #count { display: none !important; }' });
     await page.screenshot({ type: 'jpeg', timeout: 300000 });
     await page.waitForTimeout(300);
     await page.screenshot({ path: `${OUT}${name}.png`, type: 'png', timeout: 300000 });

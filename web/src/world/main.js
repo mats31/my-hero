@@ -845,9 +845,10 @@ $('roster').addEventListener('click', (e) => {
   openRoster(false);
   if (hero) become(hero);
 });
+// The goal first, then the controls: the page used to list the keys and never say what for.
 $('hint').innerHTML = TOUCH
-  ? 'Drag to move &middot; &#10022; to act &middot; tap a hero next to you to play it'
-  : 'Run <kbd class="arrows">&larr;&uarr;&darr;&rarr;</kbd> &middot; Walk <kbd>Shift</kbd> &middot; Act <kbd>Space</kbd> &middot; Play the hero next to you <kbd>E</kbd>';
+  ? '<b>Light the nine paper lanterns: tap &#10022; next to one</b>Drag to move &middot; tap a hero to play it'
+  : '<b>Light the nine paper lanterns: act next to one</b>Run <kbd class="arrows">&larr;&uarr;&darr;&rarr;</kbd> &middot; Walk <kbd>Shift</kbd> &middot; Act <kbd>Space</kbd> &middot; Play the hero next to you <kbd>E</kbd>';
 
 function showCount() {
   const lit = toLight.filter((e) => e.lit).length, el = $('count');
@@ -1065,6 +1066,7 @@ player = addHero(firstData, firstTex);
 if (Q.has('x')) { player.x = +Q.get('x'); player.z = +Q.get('z') || 0; }
 if (Q.has('dir')) player.face(Q.get('dir'));
 if (Q.has('lit')) { for (const e of toLight) { e.lit = true; e.level = 1; } for (const l of lanterns) l.lit = true; if (xmasTree) { xmasTree.lit = true; xmasTree.level = 1; treeSparkles(); } }
+showCount(); // "0 / 9 lanterns lit" from the start: the goal stays on screen after the hint has gone
 resize();
 
 let last = performance.now(), slow = 0, fade = SHOT ? 1 : 0, grade = Q.has('lit') ? 1 : 0;
