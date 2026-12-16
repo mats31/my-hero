@@ -75,6 +75,8 @@
       .bars div { display: grid; grid-template-columns: 190px 1fr 64px; gap: 10px; align-items: center; color: var(--dim); }
       .bars i { display: block; height: 12px; border-radius: 6px; background: var(--warm); }
       .bars span:last-child { text-align: right; font-variant-numeric: tabular-nums; color: var(--ink); }
+      footer .by { color: var(--ink); font-size: 16px; display: flex; flex-wrap: wrap; gap: 6px 18px; align-items: baseline; }
+      footer .by span { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 14px; }
       footer { max-width: 720px; margin: 90px auto 0; padding-top: 22px; border-top: 1px solid var(--line); font-size: 14px; color: var(--dim); }
       @media (max-width: 720px) { body { font-size: 16px; } .player { grid-template-columns: 1fr; } .bars div { grid-template-columns: 120px 1fr 56px; } h2 { margin-top: 70px; } }
     </style>
@@ -277,7 +279,9 @@
 
       <footer>
         <p>Images: FLUX 3 Image Klein (open weights, FLUX Kommunity License) with a LoRA trained for this piece. Animation: FLUX 3.1 Video through the BFL API. Every character, picture and clip on this site is AI-generated; the sounds are synthesised in the page. All characters are original. This is a personal, non-commercial piece, not affiliated with or endorsed by Black Forest Labs.</p>
-        <p>By Mathis Biabiany, who made the art-direction and budget calls at each milestone and directed an AI coding agent that planned, wrote and checked the rest. <a href="/">Back to the town</a></p>
+        <p class="by">By Mathis Biabiany
+          <span><a href="https://engineer.mathis-biabiany.fr/" rel="me noopener" target="_blank">Portfolio</a><a href="https://x.com/MathisBiabiany" rel="me noopener" target="_blank">X</a><a href="https://www.linkedin.com/in/mathis-biabiany-b1a7a16a/" rel="me noopener" target="_blank">LinkedIn</a><a href="https://www.instagram.com/mathis.biabiany/" rel="me noopener" target="_blank">Instagram</a></span></p>
+        <p><a href="/">Back to the town</a></p>
       </footer>
     </main>
 
