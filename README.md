@@ -1,5 +1,7 @@
 # Type a hero, play it
 
+**Play it:** https://my-hero-olive.vercel.app · **How it was made:** https://my-hero-olive.vercel.app/making-of.html
+
 A pipeline that turns one typed sentence into a playable 2D hero: a clay-puppet sprite that walks and runs in four directions in a small three.js town. A local language model writes a hero sheet from the sentence. FLUX 3 Image Klein, with a style LoRA, draws three reference stills in ComfyUI. FLUX 3.1 Video animates them, timed by a grey mannequin clip. Python cuts the clips into looping sprite atlases and checks them. The site ships four heroes made this way. Nothing is generated on the site itself.
 
 ## The pipeline
