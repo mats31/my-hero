@@ -75,6 +75,8 @@
       .round { position: fixed; display: grid; place-items: center; border-radius: 50%; user-select: none; -webkit-user-select: none; touch-action: none; }
       #mute { right: calc(12px + env(safe-area-inset-right)); top: calc(14px + env(safe-area-inset-top)); width: 40px; height: 40px; font-size: 16px; }
       #about { right: calc(12px + env(safe-area-inset-right)); top: calc(62px + env(safe-area-inset-top)); width: 40px; height: 40px; font: 600 16px Georgia, serif; text-decoration: none; color: var(--ink); z-index: 3; }
+      #keys { right: calc(12px + env(safe-area-inset-right)); top: calc(110px + env(safe-area-inset-top)); width: 40px; height: 40px; padding: 0; color: var(--ink); z-index: 3; touch-action: manipulation; transition: opacity 0.3s; }
+      #keys[aria-pressed="false"] { opacity: 0.55; }
       #act { right: calc(22px + env(safe-area-inset-right)); bottom: calc(34px + env(safe-area-inset-bottom)); width: 78px; height: 78px; font-size: 30px; color: var(--warm); }
       #swap { right: calc(112px + env(safe-area-inset-right)); bottom: calc(26px + env(safe-area-inset-bottom)); width: 60px; height: 60px; font-size: 22px; opacity: 0.35; transition: opacity 0.2s, transform 0.2s; }
       #swap.on { opacity: 1; transform: scale(1.08); border-color: var(--warm); }
@@ -120,6 +122,7 @@
     <button id="act" class="round glass" aria-label="Action">&#10022;</button>
     <button id="mute" class="round glass" aria-label="Sound on or off">&#9835;</button>
     <a id="about" class="round glass" href="/making-of.html" aria-label="How this was made: the making-of" title="How this was made">?</a>
+    <button id="keys" class="round glass" aria-label="Show or hide the controls" title="Controls (H)" aria-pressed="true"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="7" width="19" height="10" rx="5"/><path d="M7.2 10.4v3.2M5.6 12h3.2M15.4 13.3h.01M18 10.8h.01"/></svg></button>
     <div id="loader"><div><h1>Type a hero, play it</h1><span>Setting the table&hellip;</span><b><i></i></b></div></div>
     <script type="module" src="/src/world/main.js"></script>
   </body>

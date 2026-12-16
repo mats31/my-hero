@@ -707,7 +707,11 @@ const keys = new Set();
 const stick = { on: false, id: null, x0: 0, y0: 0, x: 0, y: 0 };
 const press = { t: 0, x: 0, y: 0 };
 let wantSwap = false, wantAct = false, touched = false, near = null;
-const firstTouch = () => { if (!touched) { touched = true; setTimeout(() => $('hint').classList.add('off'), 7000); } sound.start(); };
+// The controls leave by themselves a few seconds after the first key; a button (or H) brings them back and puts them away.
+let hintTimer = 0;
+function showHint(on) { clearTimeout(hintTimer); $('hint').classList.toggle('off', !on); $('keys').setAttribute('aria-pressed', on); }
+$('keys').addEventListener('click', () => showHint($('hint').classList.contains('off')));
+const firstTouch = () => { if (!touched) { touched = true; hintTimer = setTimeout(() => showHint(false), 7000); } sound.start(); };
 // A browser lets sound start only inside a "user gesture". A key press is one; on a phone the
 // start of a touch is not, its end is. So the sound is asked for on both.
 for (const type of ['pointerup', 'touchend', 'click']) addEventListener(type, () => { if (touched) sound.start(); }, { passive: true });
@@ -726,6 +730,7 @@ addEventListener('keydown', (e) => {
   if (e.code === 'KeyE' || e.code === 'Enter') wantSwap = true;
   else if (e.code === 'Space') { wantAct = true; e.preventDefault(); }
   else if (e.code === 'KeyM') $('mute').click();
+  else if (e.code === 'KeyH') $('keys').click();
   else if (e.code === 'Escape') openRoster(false);
   else keys.add(e.code);
   if (e.code.startsWith('Arrow')) e.preventDefault();
