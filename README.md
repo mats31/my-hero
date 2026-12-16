@@ -2,9 +2,6 @@
 
 A pipeline that turns one typed sentence into a playable 2D hero: a clay-puppet sprite that walks and runs in four directions in a small three.js town. A local language model writes a hero sheet from the sentence. FLUX 3 Image Klein, with a style LoRA, draws three reference stills in ComfyUI. FLUX 3.1 Video animates them, timed by a grey mannequin clip. Python cuts the clips into looping sprite atlases and checks them. The site ships four heroes made this way. Nothing is generated on the site itself.
 
-Live site: <URL>
-Making-of: <URL>/making-of.html
-
 ## The pipeline
 
 | Step | Files | What it produces |
@@ -126,7 +123,7 @@ pnpm dev          # the world at http://localhost:5173/
 pnpm build        # the world and the making-of page, in web/dist/
 ```
 
-The published assets in `web/public/world/` are all the world page needs. In development, `/viewer.html?hero=<slug>` shows one hero's full-size atlases; the dev server serves them from `runs/viewer/heroes/`, so it works only for heroes made locally. Two addresses are filled in at build time (`web/vite.config.js`): `SITE_URL` for the link previews (on Vercel the project's own address is used when it is not set) and `REPO_URL` for the making-of's link to this repository. Without `REPO_URL` that link goes nowhere: `SITE_URL=https://... REPO_URL=https://... pnpm build`.
+The published assets in `web/public/world/` are all the world page needs. In development, `/viewer.html?hero=<slug>` shows one hero's full-size atlases; the dev server serves them from `runs/viewer/heroes/`, so it works only for heroes made locally. Two addresses are filled in at build time (`web/vite.config.js`): `SITE_URL` for the link previews (on Vercel the project's own address is used when it is not set) and `REPO_URL` for the making-of's link to the repository, which is this one unless you set it (a fork should): `SITE_URL=https://... REPO_URL=https://... pnpm build`.
 
 Tests drive a headless browser against the dev server on `127.0.0.1:5173`:
 

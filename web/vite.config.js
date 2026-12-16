@@ -32,7 +32,7 @@ const devHeroes = {
 // Vercel sets VERCEL_PROJECT_PRODUCTION_URL during a build; SITE_URL overrides it.
 const SITE = (process.env.SITE_URL || (process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : '')).replace(/\/$/, '');
 // The public repository the making-of links to: REPO_URL at build time.
-const REPO = process.env.REPO_URL || '';
+const REPO = process.env.REPO_URL || 'https://github.com/mats31/my-hero';
 if (process.env.NODE_ENV === 'production' && (!SITE || !REPO)) console.warn(`\n  Link previews and the repository link need SITE_URL and REPO_URL (SITE_URL: "${SITE}", REPO_URL: "${REPO}").\n`);
 const siteUrl = { name: 'site-url', transformIndexHtml: (html) => html.replaceAll('__SITE__', SITE).replaceAll('__REPO__', REPO || '#') };
 
