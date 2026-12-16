@@ -97,7 +97,7 @@ const heroTextures = (h) => Promise.all([
 const world = await (await fetch('/world/world.json')).json();
 // The Christmas tree is part of the set in season only; ?xmas=1 or ?xmas=0 decides whatever the date.
 const today = new Date(), FESTIVE = Q.has('xmas') ? Q.get('xmas') !== '0' : today.getMonth() === 11 || (today.getMonth() === 0 && today.getDate() <= 6);
-const SET = PIECES.filter((p) => p.festive === undefined || p.festive === FESTIVE); // `festive: false` = put away in season
+const SET = PIECES.filter((p) => !p.festive || FESTIVE);
 const pieceNames = [...new Set(SET.map((p) => p.p)), 'lantern', 'cloud', 'seagull', 'pumpkin', 'loaf'];
 const firstData = world.heroes.find((h) => h.slug === (Q.get('hero') || FIRST)) || world.heroes[0];
 // The set and the first hero are enough to start; the three others arrive behind.
