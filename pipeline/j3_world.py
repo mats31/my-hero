@@ -309,14 +309,59 @@ def export_hero(slug: str) -> dict:
     return out
 
 
+# Words painted on a piece after it is cut: (text, the board's box as fractions of the piece:
+# left, top, right, bottom, which way its arrow points). The model was asked for blank boards
+# (it cannot be trusted to spell), so the names are set in type and soaked into the wood.
+LETTERED = {
+    "signpost": [("France", 0.168, 0.063, 0.913, 0.206, -1), ("Switzerland", 0.189, 0.247, 0.842, 0.385, 1), ("Japan", 0.106, 0.429, 0.811, 0.563, 1)],
+}
+LETTER_FONT = "/usr/share/fonts/opentype/urw-base35/URWBookman-Demi.otf"  # fonts-urw-base35, installed with Ghostscript
+LETTER_INK = (38, 22, 12)  # burnt umber, RGB
+
+
+def letter(piece: np.ndarray, boards: list[tuple]) -> np.ndarray:
+    """Paint one word on each board, all at the size the longest one allows. The ink multiplies
+    the wood under it, so the grain and the fibres still show through the letters."""
+    from PIL import Image, ImageDraw, ImageFilter, ImageFont
+
+    h, w = piece.shape[:2]
+    S = 3  # drawn three times too large, then reduced: smooth edges
+    boxes = [(int(l * w), int(t * h), int(r * w), int(b * h)) for _, l, t, r, b, _ in boards]
+
+    def fits(size: int) -> bool:
+        font = ImageFont.truetype(LETTER_FONT, size * S)
+        return all(font.getlength(text) <= 0.8 * (x1 - x0) * S and size <= 0.5 * (y1 - y0) for (text, *_), (x0, y0, x1, y1) in zip(boards, boxes))
+
+    size = max(s for s in range(6, 200) if fits(s))
+    font = ImageFont.truetype(LETTER_FONT, size * S)
+    mask = Image.new("L", (w * S, h * S), 0)
+    draw = ImageDraw.Draw(mask)
+    for (text, *_, arrow), (x0, y0, x1, y1) in zip(boards, boxes):
+        cx = (x0 + x1) / 2 + arrow * 0.03 * (x1 - x0)  # a little towards the point, where the board goes on
+        draw.text((cx * S, (y0 + y1) / 2 * S), text, font=font, fill=255, anchor="mm")
+    mask = mask.filter(ImageFilter.GaussianBlur(0.5 * S)).resize((w, h), Image.LANCZOS)
+    k = (np.asarray(mask, np.float32) / 255 * 0.86)[..., None]
+    ink = np.array(LETTER_INK[::-1], np.float32) / 255  # the piece is BGRA
+    out = piece.astype(np.float32)
+    out[..., :3] = out[..., :3] * (1 - k) + out[..., :3] * ink * 1.25 * k
+    return np.clip(out, 0, 255).astype(np.uint8)
+
+
+def piece_of(name: str) -> np.ndarray:
+    """One piece of the set as the page loads it: cut out, lettered if it bears words, reduced."""
+    piece = cut(RAW / f"{name.removesuffix('_b')}_{CHOSEN[name]}.png", tidy=True, massive=name in MASSIVE, pale=name == "cloud",
+                speck=0.05 if name.startswith("house") else 0.004, walled=name.startswith("house") or name == "fountain",
+                shaded=name == "fountain")
+    if name in LETTERED:
+        piece = letter(piece, LETTERED[name])
+    s = min(1.0, (256 if name in SMALL else 640) / max(piece.shape[:2]))
+    return cv2.resize(piece, None, fx=s, fy=s, interpolation=cv2.INTER_AREA)
+
+
 def export(ground_seed: int = 31) -> None:
     pieces = {}
-    for name, seed in CHOSEN.items():
-        piece = cut(RAW / f"{name.removesuffix('_b')}_{seed}.png", tidy=True, massive=name in MASSIVE, pale=name == "cloud",
-                    speck=0.05 if name.startswith("house") else 0.004, walled=name.startswith("house") or name == "fountain",
-                    shaded=name == "fountain")
-        s = min(1.0, (256 if name in SMALL else 640) / max(piece.shape[:2]))
-        piece = cv2.resize(piece, None, fx=s, fy=s, interpolation=cv2.INTER_AREA)
+    for name in CHOSEN:
+        piece = piece_of(name)
         _webp(WEB / "pieces" / f"{name}.webp", piece)
         pieces[name] = {"image": f"pieces/{name}.webp", "w": piece.shape[1], "h": piece.shape[0]}
     g = cv2.imread(str(RAW.parent / f"ground_{ground_seed}.png"))
