@@ -181,7 +181,7 @@ scene.add(sky);
 
 const groundUniforms = {
   ...U, map: { value: groundTex }, uRing: { value: new THREE.Vector4(0, 0, 0, 0) },
-  uSquare: { value: new THREE.Vector4(0, 0.1, 9.4, 5.6) },
+  uSquare: { value: new THREE.Vector4(0, 0.1, 9.4, 5.6) }, uSnow: { value: FESTIVE ? 1 : 0 },
 };
 const ground = new THREE.Mesh(new THREE.PlaneGeometry(140, 110).rotateX(-Math.PI / 2).translate(0, 0, -25), new THREE.ShaderMaterial({ vertexShader: S.groundVert, fragmentShader: S.groundFrag, uniforms: groundUniforms }));
 ground.renderOrder = 0;

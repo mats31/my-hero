@@ -136,6 +136,7 @@ ${common}
 uniform sampler2D map;
 uniform vec4 uRing;     // x, z, radius, strength
 uniform vec4 uSquare;   // centre x, z, half width, half depth of the paved square
+uniform float uSnow;    // 1 in season: snow on the ground
 varying vec3 vWorld;
 varying float vDepth;
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
@@ -152,7 +153,22 @@ void main() {
   vec2 q = abs(xz - uSquare.xy) - uSquare.zw + 1.2;
   float sd = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - 1.2 + (n - 0.4) * 0.5;
   vec3 felt = vec3(0.16, 0.2, 0.1) * (0.7 + 0.6 * noise(xz * 9.0)) + 0.05 * noise(xz * 40.0);
-  vec3 c = mix(stone * (0.85 + 0.3 * noise(xz * 0.7)), felt, smoothstep(-0.12, 0.12, sd));
+  float lawn = smoothstep(-0.12, 0.12, sd);
+  vec3 c = mix(stone * (0.85 + 0.3 * noise(xz * 0.7)), felt, lawn);
+  // Snow, in season: drifts of cotton wool lying in patches, more of it on the lawn, and a
+  // little caught in the joints between the stones around each drift. It is lit like the rest,
+  // so it turns warm under the lamps and blue in the shade.
+  if (uSnow > 0.0) {
+    float drift = noise(xz * 0.5 + 7.3) * 0.6 + noise(xz * 1.6 + 2.1) * 0.3 + noise(xz * 5.5) * 0.1;
+    float edge = drift + 0.05 * noise(xz * 17.0);
+    float cover = smoothstep(0.5, 0.56, edge + 0.16 * lawn);
+    float joints = smoothstep(0.34, 0.16, dot(stone, vec3(0.3, 0.5, 0.2))) * smoothstep(0.36, 0.5, edge);
+    float snow = uSnow * max(cover, 0.8 * joints);
+    vec3 wool = vec3(0.64, 0.68, 0.76) * (0.86 + 0.1 * noise(xz * 26.0) + 0.1 * noise(xz * 3.0));
+    wool *= 1.0 - 0.22 * (1.0 - smoothstep(0.56, 0.68, edge)) * cover;          // thinner, greyer at its rim
+    c *= 1.0 - 0.28 * uSnow * smoothstep(0.44, 0.5, edge) * (1.0 - cover);       // the drift's own shade on the stones beside it
+    c = mix(c, wool, snow);
+  }
   vec3 lm = lightAt(xz);
   float d = distance(vWorld, uPulsePos);
   vec3 lit = c * (uAmbient + uWarm * lm.r * 2.0 * uFlicker + uPulse.rgb * uPulse.a / (1.0 + 0.55 * d * d)) * lm.g;
