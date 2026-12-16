@@ -199,6 +199,7 @@ const springs = [];    // { value, speed } pulled back to zero every frame
 const pieces = [];
 const toLight = [];    // the paper lanterns on the ground, dark until an action reaches them
 let xmasTree = null;   // the Christmas tree, in season: it lights when the last of them is lit
+const TURN_GAP = 0.4;    // seconds a hero you do not play keeps a direction before it may turn again
 const LIGHT_REACH = 2.1; // how close the action must be to light one: the first action lights exactly one, the others have to be gone to
 
 function spring(stiff = 60, damp = 5) {
@@ -561,7 +562,7 @@ class Hero {
     this.blob = new THREE.Mesh(flat, blobMaterial());
     this.blob.renderOrder = 1;
     scene.add(this.mesh, this.shadow, this.blob);
-    this.brain = { wait: rnd(0.5, 3), tx: this.x, tz: this.z, stuck: 0, attend: 0, bored: 0, side: 0 };
+    this.brain = { wait: rnd(0.5, 3), tx: this.x, tz: this.z, stuck: 0, attend: 0, bored: 0, side: 0, turned: 9, block: 0, flipped: false, shy: 0, dodge: null };
     this.pointer = document.createElement('div');
     this.pointer.className = 'far glass'; // a plain mark: an initial read as a key to press
     document.body.append(this.pointer);
@@ -623,27 +624,44 @@ class Hero {
   }
   lookAt(o) {
     const dx = o.x - this.x, dz = o.z - this.z;
-    const dir = Math.abs(dx) > Math.abs(dz) ? (dx > 0 ? 'side' : 'left') : dz > 0 ? 'front' : 'back';
+    // a dead band, as in walk(): someone circling on a diagonal must not flip the view back and forth
+    const profile = this.dir === 'side' || this.dir === 'left';
+    const dir = Math.abs(dx) > Math.abs(dz) * (profile ? 0.75 : 1.33) ? (dx > 0 ? 'side' : 'left') : dz > 0 ? 'front' : 'back';
     if (dir !== this.dir) { this.face(dir); this.show(this.data.views[this.view()].idle); }
+  }
+  // What the brain asks goes through here. A hero you do not play turns at most about three
+  // times a second: asked to turn sooner, it stands for a moment instead. Against an obstacle or
+  // around the player its rules could ask for a new direction every frame, and it shook.
+  steer(ix, iz, dt) {
+    const b = this.brain, want = !ix && !iz ? this.dir : Math.abs(ix) >= Math.abs(iz) ? (ix > 0 ? 'side' : 'left') : iz > 0 ? 'front' : 'back';
+    if (want !== this.dir) { if (b.turned < TURN_GAP) return this.walk(0, 0, dt); b.turned = 0; }
+    return this.walk(ix, iz, dt);
   }
   // Someone else's life: wait, pick a spot, go there; stop and look when the player comes close.
   think(dt) {
     const b = this.brain, toPlayer = Math.hypot(player.x - this.x, player.z - this.z);
     const dx = this.x - player.x, dz = this.z - player.z;
+    b.turned += dt; b.shy -= dt;
     // standing between the lens and the one you play, it would hide them: move to one side
-    if (dz > 0 && dz < 1.0 && Math.abs(dx) < 0.44) b.side = b.side || (dx >= 0 ? 1 : -1); else if (Math.abs(dx) > 0.5 || dz <= 0 || dz > 1.2) b.side = 0;
+    if (dz > 0 && dz < 1.0 && Math.abs(dx) < 0.44 && b.shy <= 0) b.side = b.side || (dx >= 0 ? 1 : -1); else if (Math.abs(dx) > 0.5 || dz <= 0 || dz > 1.2) { b.side = 0; b.flipped = false; }
     if (b.side) {
       const px = this.x;
-      this.walk(b.side * 0.4, 0, dt);
-      if (Math.abs(this.x - px) < this.speed * dt * 0.2) b.side = -b.side; // a wall on that side: try the other
+      this.steer(b.side * 0.4, 0, dt);
+      // a wall on that side: after a moment against it try the other side, once, then stay put for a while
+      if (Math.abs(this.x - px) < this.speed * dt * 0.2) {
+        b.block += dt;
+        if (b.block > 0.25) { b.block = 0; if (b.flipped) { b.side = 0; b.flipped = false; b.shy = 2.5; } else { b.side = -b.side; b.flipped = true; } }
+      } else b.block = 0;
       b.wait = Math.max(b.wait, 0.8);
       return;
     }
-    if (toPlayer < 0.62 && player.moving) { // in the way of the one you play: step aside
-      if (Math.abs(dx) > Math.abs(dz)) this.walk(0, dz >= 0 ? 0.4 : -0.4, dt); else this.walk(dx >= 0 ? 0.4 : -0.4, 0, dt);
+    if (toPlayer < 0.62 && player.moving) { // in the way of the one you play: step aside, the same way until it is out
+      b.dodge = b.dodge || (Math.abs(dx) > Math.abs(dz) ? [0, dz >= 0 ? 0.4 : -0.4] : [dx >= 0 ? 0.4 : -0.4, 0]);
+      this.steer(b.dodge[0], b.dodge[1], dt);
       b.wait = Math.max(b.wait, 0.8);
       return;
     }
+    b.dodge = null;
     // stop and look at the one you play when they come close; after three seconds, go on living
     b.bored -= dt;
     const attends = toPlayer < 1.9 && b.bored <= 0;
@@ -651,7 +669,7 @@ class Hero {
     if (b.wait > 0) {
       b.wait -= dt;
       this.walk(0, 0, dt);
-      if (attends) this.lookAt(player);
+      if (attends && b.turned >= TURN_GAP) { const was = this.dir; this.lookAt(player); if (this.dir !== was) b.turned = 0; }
       if (b.wait <= 0) { [b.tx, b.tz] = resolve(rnd(BOUNDS.x0, BOUNDS.x1), rnd(BOUNDS.z0, BOUNDS.z1 - 0.8)); b.stuck = 0; }
       return;
     }
@@ -660,8 +678,9 @@ class Hero {
     // walk like a board game piece: along one axis, then the other
     const ax = Math.abs(tx) > 0.12 && (Math.abs(tz) < 0.12 || b.axis === 'x');
     b.axis = Math.abs(tx) < 0.12 ? 'z' : Math.abs(tz) < 0.12 ? 'x' : b.axis || 'x';
-    this.walk(ax ? Math.sign(tx) * 0.4 : 0, ax ? 0 : Math.sign(tz) * 0.4, dt); // strolling: a pressure of 0.4 is a pace of 0.8
-    if (Math.hypot(this.x - px, this.z - pz) < this.speed * dt * 0.3) { b.stuck += dt; b.axis = b.axis === 'x' ? 'z' : 'x'; }
+    this.steer(ax ? Math.sign(tx) * 0.4 : 0, ax ? 0 : Math.sign(tz) * 0.4, dt); // strolling: a pressure of 0.4 is a pace of 0.8
+    // blocked: after a moment try the other axis (it used to swap axis every blocked frame), and give up after 0.6 s in all
+    if (Math.hypot(this.x - px, this.z - pz) < this.speed * dt * 0.3) { b.stuck += dt; b.block += dt; if (b.block > 0.2) { b.block = 0; b.axis = b.axis === 'x' ? 'z' : 'x'; } } else b.block = 0;
     if (b.stuck > 0.6) b.wait = rnd(0.4, 1.5);
   }
   place(t, dt) {
