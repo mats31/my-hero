@@ -845,10 +845,9 @@ $('roster').addEventListener('click', (e) => {
   openRoster(false);
   if (hero) become(hero);
 });
-// The goal first, then the controls: the page used to list the keys and never say what for.
 $('hint').innerHTML = TOUCH
-  ? '<b>Light the nine paper lanterns: tap &#10022; next to one</b>Drag to move &middot; tap a hero to play it'
-  : '<b>Light the nine paper lanterns: act next to one</b>Run <kbd class="arrows">&larr;&uarr;&darr;&rarr;</kbd> &middot; Walk <kbd>Shift</kbd> &middot; Act <kbd>Space</kbd> &middot; Play the hero next to you <kbd>E</kbd>';
+  ? 'Drag to move &middot; &#10022; to act &middot; tap a hero next to you to play it'
+  : 'Run <kbd class="arrows">&larr;&uarr;&darr;&rarr;</kbd> &middot; Walk <kbd>Shift</kbd> &middot; Act <kbd>Space</kbd> &middot; Play the hero next to you <kbd>E</kbd>';
 
 function showCount() {
   const lit = toLight.filter((e) => e.lit).length, el = $('count');
@@ -865,6 +864,46 @@ function become(hero) {
   showHero(hero, 'rise');
 }
 // The puff of light a hero appears in: when you take it over, when it joins the town.
+// A line in the middle of the page when you arrive, to say what there is to do here. It does not
+// stay: its letters come apart into the same warm lights that float over the square.
+const SAY = 'Use your powers to light up the town', SAY_HOLD = 3.8;
+let said = null; // its animations, which follow the world's clock when a film is stepped by hand
+const lens = new THREE.Vector3();
+function say(text) {
+  const el = $('say');
+  if (!el.animate) return;
+  el.replaceChildren(); el.setAttribute('aria-label', text);
+  const letters = [], mine = (said = { anims: [] });
+  for (const word of text.split(' ')) {
+    const w = document.createElement('span');
+    w.className = 'w'; w.setAttribute('aria-hidden', 'true');
+    for (const ch of word) { const s = document.createElement('span'); s.textContent = ch; w.append(s); letters.push(s); }
+    el.append(w, ' ');
+  }
+  const run = (s, frames, opts) => { const a = s.animate(frames, { fill: 'both', ...opts }); if (MANUAL) { a.pause(); mine.anims.push({ a, start: clock }); } };
+  letters.forEach((s, i) => run(s, [{ opacity: 0, transform: 'translateY(14px)', filter: 'blur(6px)' }, { opacity: 1, transform: 'none', filter: 'blur(0px)' }],
+    { duration: 800, delay: i * 26, easing: 'cubic-bezier(0.2, 0.7, 0.3, 1)' }));
+  queue.push({ at: clock + SAY_HOLD, fn: () => {
+    if (said !== mine) return;
+    letters.forEach((s, i) => {
+      const delay = i * 30 + rnd(0, 140);
+      run(s, [{ opacity: 1, transform: 'none', filter: 'blur(0px)' }, { opacity: 0, transform: `translate(${rnd(-10, 10)}px, ${rnd(-36, -14)}px) scale(0.5)`, filter: 'blur(3px)' }],
+        { duration: 700, delay, easing: 'cubic-bezier(0.5, 0, 0.8, 0.5)' });
+      queue.push({ at: clock + (delay + 260) / 1000, fn: () => lettersToLights(s) });
+    });
+    queue.push({ at: clock + (letters.length * 30 + 1100) / 1000, fn: () => { if (said === mine) { said = null; el.replaceChildren(); } } });
+  } });
+}
+// Where a letter was on the page, a few lights appear in the scene, a little in front of the hero, and drift up.
+function lettersToLights(s) {
+  const r = s.getBoundingClientRect(), view = renderer.domElement.getBoundingClientRect();
+  if (!r.width || !view.width) return;
+  for (let k = 0; k < (TOUCH ? 2 : 3); k++) {
+    lens.set(((r.left + rnd(0, r.width) - view.left) / view.width) * 2 - 1, 1 - ((r.top + rnd(0.2, 0.8) * r.height - view.top) / view.height) * 2, 0.5)
+      .unproject(camera).sub(camera.position).normalize().multiplyScalar(cam.dist * 0.8).add(camera.position);
+    sparks.emit(lens.x, lens.y, lens.z, rnd(-0.12, 0.12), rnd(0.08, 0.3), 0, [1.0, 0.74, 0.34], rnd(0.05, 0.09), rnd(2.2, 4.4), 0.02, 0.5);
+  }
+}
 function arrive(hero) {
   hero.seen(true);
   hero.hop = 0;
@@ -1082,7 +1121,7 @@ else {
   $('loader').classList.add('off');
   setTimeout(() => $('loader')?.remove(), 1200); // once faded it is only a full-screen picture for the browser to carry
   player.seen(false);
-  queue.push({ at: 0.6, fn: () => showHero(player, 'type', () => arrive(player)) });
+  queue.push({ at: 0.6, fn: () => showHero(player, 'type', () => { arrive(player); queue.push({ at: clock + 0.7, fn: () => say(SAY) }); }) });
 }
 const ACT_AT = Q.has('act') ? +Q.get('act') : -1;
 const FREEZE = +Q.get('freeze') || 0;
@@ -1137,6 +1176,7 @@ function tick(dt) {
 
   if (typer) typeOn();
   if (flying) for (const a of flying.anims) a.currentTime = (clock - flying.start) * 1000;
+  if (said) for (const s of said.anims) s.a.currentTime = (clock - s.start) * 1000;
   for (let i = queue.length - 1; i >= 0; i--) if (queue[i].at <= clock) { const q = queue[i]; queue.splice(i, 1); q.fn(); }
   for (let i = emitters.length - 1; i >= 0; i--) { const e = emitters[i]; if (clock > e.until) emitters.splice(i, 1); else if (clock >= e.from && dt > 0) e.fn(dt); }
   for (const s of springs) { s.speed += (-s.stiff * s.value - s.damp * s.speed) * dt; s.value += s.speed * dt; }

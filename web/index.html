@@ -52,6 +52,10 @@
       #count.done { pointer-events: auto; cursor: pointer; }
       #fin { position: fixed; left: 0; right: 0; top: 30%; text-align: center; font: italic 600 clamp(26px, 5vw, 52px) Georgia, 'Times New Roman', serif; color: #ffe9c4; text-shadow: 0 0 18px rgba(255, 170, 70, 0.9), 0 2px 30px rgba(40, 10, 60, 0.8); opacity: 0; transform: translateY(12px); transition: opacity 1.4s, transform 2.4s; pointer-events: none; padding: 0 20px; }
       #fin.on { opacity: 1; transform: none; }
+      #say { position: fixed; left: 0; right: 0; top: 30%; text-align: center; font: italic 600 clamp(27px, 5vw, 54px) Georgia, 'Times New Roman', serif; line-height: 1.25; color: #ffe9c4; text-shadow: 0 0 18px rgba(255, 170, 70, 0.9), 0 2px 30px rgba(40, 10, 60, 0.8); pointer-events: none; padding: 0 22px; z-index: 3; }
+      #say .w { display: inline-block; white-space: nowrap; }
+      #say .w span { display: inline-block; opacity: 0; will-change: transform, opacity, filter; }
+      @media (max-height: 480px) { #say { top: 40%; } }
       #count.done { color: var(--warm); }
       #count b { color: var(--warm); font-weight: 600; }
       .far { position: fixed; left: 0; top: 0; width: 22px; height: 22px; margin: -11px 0 0 -11px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; font-weight: 700; opacity: 0; transition: opacity 0.3s; pointer-events: none; will-change: transform; }
@@ -61,8 +65,7 @@
       #fly span { position: absolute; left: 0; top: 0; color: #ffe2a8; text-shadow: 0 0 10px #ffb648, 0 0 3px #fff; will-change: transform, opacity; }
       kbd { display: inline-block; min-width: 1.5em; padding: 1px 7px; margin-left: 7px; border: 1px solid var(--line); border-radius: 6px; font: 600 13.5px/1.6 ui-monospace, Menlo, monospace; text-align: center; color: var(--warm); }
       kbd.arrows { font-size: 17px; line-height: 1.27; letter-spacing: 2px; }
-      #hint { position: fixed; left: 50%; bottom: calc(16px + env(safe-area-inset-bottom)); transform: translateX(-50%); padding: 9px 20px; border-radius: 18px; font-size: 15.5px; color: var(--dim); white-space: nowrap; text-align: center; transition: opacity 0.8s; pointer-events: none; }
-      #hint b { display: block; margin-bottom: 4px; color: var(--warm); font-weight: 600; }
+      #hint { position: fixed; left: 50%; bottom: calc(16px + env(safe-area-inset-bottom)); transform: translateX(-50%); padding: 9px 20px; border-radius: 999px; font-size: 15.5px; color: var(--dim); white-space: nowrap; transition: opacity 0.8s; pointer-events: none; }
       #hint.off { opacity: 0; }
       @media (max-width: 720px) { #hint { white-space: normal; width: max-content; max-width: calc(100vw - 150px); text-align: center; border-radius: 16px; } }
       @media (max-height: 480px) { body.touch #hint { bottom: auto !important; top: calc(62px + env(safe-area-inset-top)); } #card { display: none; } }
@@ -106,6 +109,7 @@
     <div id="tag" class="glass"></div>
     <div id="count" class="glass"></div>
     <div id="fin" aria-live="polite">The whole town is lit</div>
+    <div id="say" role="status"></div>
     <div id="fly"></div>
     <div id="hint" class="glass"></div>
     <div id="stick" class="glass"><i></i></div>
