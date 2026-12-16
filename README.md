@@ -134,7 +134,7 @@ CHROME=/path/to/chrome-headless-shell node tests/world.mjs  # terminal 2: 21 che
 
 `playwright-core` does not download a browser. Without `CHROME`, the scripts look for one fixed headless-shell build under `~/.cache/ms-playwright/`; `WORLD_URL` changes the address.
 
-The short film is made the same way, one frame at a time: `node tests/film.mjs` films seven scenes of the site and the pipeline cards (`web/film/cards.html`) into `runs/j4/film/` and renders the page's own sound offline; `python -m pipeline.j4_film` assembles `runs/j4/film.mp4`. The cards read source clips from `runs/`, so the film can only be rebuilt on a machine that ran the pipeline. `node tests/film_walkthrough.mjs [phone]` films a longer scripted walk into `runs/j3/film/`. `python -m pipeline.j4_makingof` rebuilds the making-of's pictures from `runs/`.
+The short film is made the same way, one frame at a time: `node tests/film.mjs` films seven scenes of the site and the pipeline cards (`web/film/cards.html`) into `runs/j4/film/` and renders the page's own sound offline; `python -m pipeline.j4_film` assembles `runs/j4/film.mp4` (1920 x 1080, 44 s). `FILM_FORMAT=tall node tests/film.mjs` then `python -m pipeline.j4_film tall` make the upright cut, `runs/j4/film_tall.mp4` (1080 x 1920, 28 s): the same scenes in the page's upright layout, without the cards. The cards read source clips from `runs/`, so the film can only be rebuilt on a machine that ran the pipeline. `node tests/film_walkthrough.mjs [phone]` films a longer scripted walk into `runs/j3/film/`. `python -m pipeline.j4_makingof` rebuilds the making-of's pictures from `runs/`.
 
 ### The LoRA
 

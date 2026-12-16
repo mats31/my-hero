@@ -1,4 +1,5 @@
-// The short film for the post, about 40 s at 1920 x 1080: node tests/film.mjs [scene ...]
+// The short film for the post, about 45 s at 1920 x 1080: node tests/film.mjs [scene ...]
+// FILM_FORMAT=tall node tests/film.mjs films the upright cut, about 28 s at 1080 x 1920, without the pipeline cards.
 // (dev server running). Result first, then the pipeline, then the ending.
 //
 // Everything is stepped by hand, 1/30 s at a time, because this machine's headless browser
@@ -21,8 +22,13 @@ import { mkdirSync, rmSync, writeFileSync, readFileSync, existsSync } from 'node
 import { homedir } from 'node:os';
 
 const BASE = (process.env.WORLD_URL || 'http://127.0.0.1:5173/').replace(/\/$/, '');
-const OUT = new URL('../../runs/j4/film/', import.meta.url).pathname;
-const FPS = 30, W = 1920, H = 1080;
+// FILM_FORMAT=tall films the upright cut (1080 x 1920, for a phone held upright): the same scenes
+// in the page's own upright layout, without the pipeline cards, which are drawn for a wide screen.
+const TALL = process.env.FILM_FORMAT === 'tall';
+const OUT = new URL(TALL ? '../../runs/j4/film_tall/' : '../../runs/j4/film/', import.meta.url).pathname;
+const FPS = 30, W = TALL ? 1080 : 1920, H = TALL ? 1920 : 1080;
+// FILM_PROBE=1 keeps one picture in fifteen: a quick look at a scene before filming it in full
+const PROBE = process.env.FILM_PROBE ? 15 : 1;
 const only = process.argv.slice(2);
 mkdirSync(OUT, { recursive: true });
 
@@ -48,14 +54,30 @@ const FILM_CSS = `
   #filmtitle.end { left: 0; right: 0; bottom: 37%; text-align: center; }
   #filmnote { position: fixed; left: 50%; bottom: 26px; transform: translateX(-50%); z-index: 9; padding: 9px 22px; border-radius: 999px; white-space: nowrap; font: 600 30px/1.2 ui-rounded, 'Segoe UI', system-ui, sans-serif; color: #fff3dc; background: rgba(22, 14, 44, 0.72); border: 1px solid rgba(255, 214, 150, 0.3); pointer-events: none; }
   #count { bottom: 92px !important; }
+  #count.done { display: none !important; } /* "again · how it was made": links, of no use in a film, and they sat under the title */
 `;
 
-async function open(query) {
+// The upright cut: titles and notes centred and sized for a narrow picture, kept out of the top and
+// bottom of the frame, where a phone app lays its own buttons over a full-screen video.
+const TALL_CSS = `
+  #filmtitle { left: 0; right: 0; text-align: center; }
+  #filmtitle b { font-size: 58px; }
+  #filmtitle span { font-size: 26px; padding: 0 60px; }
+  #filmtitle::before { inset: -50px 20px -60px 20px; }
+  #filmtitle.end { bottom: 44%; }
+  #filmnote { bottom: 372px; white-space: normal; width: 470px; text-align: center; font-size: 21px; border-radius: 20px; padding: 9px 18px; }
+  #count { bottom: 318px !important; left: 50% !important; transform: translateX(-50%); font-size: 17px !important; padding: 8px 17px !important; }
+  #top { top: 150px !important; }
+  #filmtitle { bottom: 322px; }
+`;
+
+async function open(query, opening) {
   const page = await context.newPage();
   page.on('pageerror', (e) => console.log('page error', String(e).slice(0, 300)));
-  await page.goto(`${BASE}/?manual=1&say=0&${query}`); // say=0: without the opening line and its veil
+  // xmas=1: the tree, the snow and the footprints whatever the day; say=0: without the opening line and its veil
+  await page.goto(`${BASE}/?manual=1&xmas=1&${opening ? '' : 'say=0&'}${query}`);
   await page.waitForFunction(() => window.__world?.heroes.length === 4, null, { timeout: 180000 });
-  await page.addStyleTag({ content: FILM_CSS });
+  await page.addStyleTag({ content: FILM_CSS + (TALL ? TALL_CSS : '') });
   await page.evaluate(() => {
     const w = window.__world;
     document.body.insertAdjacentHTML('beforeend', '<div id="filmtitle"><b></b><span></span></div>');
@@ -72,7 +94,7 @@ async function open(query) {
     // helpers for the scenes
     window.put = (slug, x, z, dir = 'front') => { const h = w.heroes.find((o) => o.slug === slug); h.x = x; h.z = z; h.brain.wait = 99; h.face(dir); h.show(h.data.views[h.view()].idle); };
     // the paper lanterns already lit when the scene opens, by their place in the town's list, and the strings of lanterns in proportion
-    window.lit = (list) => { list.forEach((i) => { w.toLight[i].lit = true; w.toLight[i].level = 1; }); w.lanterns.forEach((l, i) => { l.lit = i < Math.round((w.lanterns.length * list.length) / w.toLight.length); }); };
+    window.lit = (list) => { list.forEach((i) => { w.toLight[i].lit = true; w.toLight[i].level = 1; }); w.lanterns.forEach((l, i) => { l.lit = i < Math.round((w.lanterns.length * list.length) / w.toLight.length); }); const b = document.querySelector('#count b'); if (b) b.textContent = list.length; };
     window.title = (big, small, cls = '') => { const el = document.getElementById('filmtitle'); el.className = cls; if (big !== null) { el.firstChild.textContent = big; el.lastChild.textContent = small; requestAnimationFrame(() => el.classList.add('on')); } };
   });
   return page;
@@ -82,7 +104,7 @@ async function open(query) {
 async function film(scene) {
   const dir = `${OUT}${scene.name}/`;
   rmSync(dir, { recursive: true, force: true }); mkdirSync(dir, { recursive: true });
-  const page = scene.cards ? await cardContext.newPage() : await open(scene.query);
+  const page = scene.cards ? await cardContext.newPage() : await open(scene.query, scene.opening);
   if (scene.note) await page.evaluate((t) => window.note(t), scene.note);
   let n = 0;
   if (scene.cards) {
@@ -106,12 +128,12 @@ async function film(scene) {
           window.__world.step(ms / 1000);
           // the interface's own transitions, one film frame at a time (the flying letters are already on the world's clock)
           for (const a of document.getAnimations()) {
-            if (a.effect?.target?.closest?.('#fly')) continue;
+            if (a.effect?.target?.closest?.('#fly, #say')) continue; // those two follow the world's clock themselves
             if (a.__film === undefined) { a.pause(); a.__film = 0; } else a.__film += ms;
             a.currentTime = a.__film;
           }
         }, 1000 / FPS);
-        await page.screenshot({ path: `${dir}${String(n).padStart(4, '0')}.jpg`, quality: 93, type: 'jpeg', timeout: 300000 });
+        if (n % PROBE === 0) await page.screenshot({ path: `${dir}${String(n).padStart(4, '0')}.jpg`, quality: 93, type: 'jpeg', timeout: 300000 });
       }
     }
     writeFileSync(`${OUT}${scene.name}.json`, JSON.stringify({ frames: n, clock0, notes: await page.evaluate(() => window.__notes) }));
@@ -129,13 +151,14 @@ const SCENES = [
     beats: [[0.5, `title('Type a hero, play it', 'four heroes, each made from one sentence')`], [2.6, `window.__world.stick.x = 1;`]],
   },
   { // the sentence types itself, its letters fly down, the hero is there; he acts and lights a lantern
-    name: 'intro', query: 'hero=librarian', keep: [0.45, 6.0], note: RECORDED,
+    // (with the page's opening: the line over the dark veil, which then dissolves into lights: 3.45 s before the sentence)
+    name: 'intro', query: 'hero=librarian', opening: true, keep: [0.3, 9.45], note: RECORDED,
     setup: `put('keeper', -4.4, -0.6); put('shepherdess', 3.6, -0.9); put('cook', -1.0, -2.9);`,
-    beats: [[2.75, ''], [0.9, `window.__world.stick.x = 1; window.__world.stick.y = 0.1;`], [2.4, STAND + `window.__world.act();`]],
+    beats: [[6.2, ''], [0.9, `window.__world.stick.x = 1; window.__world.stick.y = 0.1;`], [2.4, STAND + `window.__world.act();`]],
   },
   { // take over the hero next to you: her sentence rises to the field; her cloud
     name: 'swap', query: 'shot=1&hero=librarian&x=3.0&z=0.9&dir=side', keep: [0.1, 5.1], warm: 2.5, note: RECORDED,
-    setup: `lit([5]); put('shepherdess', 4.0, 0.75, 'left'); put('keeper', -2.0, 1.5); put('cook', 0.6, -1.2);`,
+    setup: `lit([5]); put('shepherdess', 4.0, 0.75, 'left'); put('keeper', -2.0, 1.5); put('cook', 1.7, -0.4);`,
     beats: [[0.3, ''], [1.7, `window.__world.become(window.__world.near);`], [0.35, `window.__world.stick.x = 1; window.__world.stick.y = 0.25;`], [3.0, STAND + `window.__world.act();`]],
   },
   { // the keeper's gulls
@@ -150,18 +173,21 @@ const SCENES = [
   },
   { name: 'cards', cards: true },
   { // the ninth lantern: the camera draws back, paper lanterns rise, then the title
-    name: 'finale', query: 'shot=1&hero=librarian&x=-1.0&z=-2.6', keep: [0.15, 7.4], warm: 2.5,
-    setup: `lit([0, 1, 2, 3, 4, 5, 6, 7]); put('keeper', -3.2, -0.4); put('shepherdess', 2.6, 0.2); put('cook', 0.7, -0.8);`,
-    beats: [[0.3, ''], [5.2, `window.__world.act();`], [2.1, `const f = document.getElementById('fin'); f.style.transition = 'none'; f.classList.remove('on'); title('Type a hero, play it', ${JSON.stringify(process.env.FILM_LINE || 'four ready-made heroes to play in your browser')}, 'end')`]],
+    // (the fox stands in front of the Christmas tree, which lights up with the last lantern)
+    name: 'finale', query: 'shot=1&hero=librarian&x=-1.9&z=0.6', keep: [0.15, 7.4], warm: 2.5,
+    setup: `lit([1, 2, 3, 4, 5, 6, 7, 8]); put('keeper', -4.6, 0.2, 'side'); put('shepherdess', 2.6, 0.2, 'left'); put('cook', 1.6, -0.2);`,
+    beats: [[0.3, ''], [5.2, `window.__world.act();`], [2.1, `const f = document.getElementById('fin'); f.style.transition = 'none'; f.classList.remove('on'); document.getElementById('count').style.opacity = 0; title('Type a hero, play it', ${JSON.stringify(process.env.FILM_LINE || 'four ready-made heroes to play in your browser')}, 'end')`]],
   },
 ];
 
-for (const scene of SCENES) if (!only.length || only.includes(scene.name)) await film(scene);
+const PLAYED = SCENES.filter((s) => !(TALL && s.cards));
+for (const scene of PLAYED) if (!only.length || only.includes(scene.name)) await film(scene);
+if (PROBE > 1) { await browser.close(); process.exit(0); } // a look only: no edit, no sound
 
 // The edit: which frames of which scene, in order; and the sound for exactly those stretches.
 const edit = [], notes = [];
 let at = 0;
-for (const scene of SCENES) {
+for (const scene of PLAYED) {
   if (!existsSync(`${OUT}${scene.name}.json`)) { console.log(`no frames yet for ${scene.name}: the edit is not written`); await browser.close(); process.exit(0); }
   const meta = JSON.parse(readFileSync(`${OUT}${scene.name}.json`, 'utf8'));
   const from = Math.round((scene.keep?.[0] ?? 0) * FPS), to = Math.min(meta.frames, Math.round((scene.keep?.[1] ?? 1e9) * FPS));

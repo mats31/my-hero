@@ -2,6 +2,8 @@
 
     cd web && node tests/film.mjs        # frames, edit list and sound into runs/j4/film/
     python -m pipeline.j4_film           # runs/j4/film.mp4 (1920 x 1080, 30 fps, H.264 + AAC)
+    cd web && FILM_FORMAT=tall node tests/film.mjs
+    python -m pipeline.j4_film tall      # runs/j4/film_tall.mp4 (1080 x 1920, the upright cut)
 
 Nothing is generated here: the frames are screenshots of the site and of the pipeline cards,
 the sound is the site's own, rendered offline. The picture starts on the town at once and fades out at the end; the sound fades in and out.
@@ -11,13 +13,15 @@ from __future__ import annotations
 
 import json
 import subprocess
+import sys
 from pathlib import Path
 
 import imageio_ffmpeg
 
 ROOT = Path(__file__).resolve().parent.parent
-FILM = ROOT / "runs" / "j4" / "film"
-OUT = ROOT / "runs" / "j4" / "film.mp4"
+TALL = sys.argv[1:] == ["tall"]
+FILM = ROOT / "runs" / "j4" / ("film_tall" if TALL else "film")
+OUT = ROOT / "runs" / "j4" / ("film_tall.mp4" if TALL else "film.mp4")
 
 
 def main() -> None:
