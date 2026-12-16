@@ -3,6 +3,10 @@
 //   solid: 'house' = a box as wide as the picture and one unit deep, behind its base line
 //          'box' = the same for a prop, `depth` deep
 //          a number = a circle of that radius around the base, 'fence' = a thin box
+//   back:  how far behind its base line the middle of that circle is
+//   round: its picture shows it from a little above, a round thing whose front edge is the base
+//          line: whoever stands in front of the circle's middle is drawn in front of it
+//   foot:  a line of shade follows the lower outline of its picture, up to this share of its height
 //   glow:  how strongly its lit windows or lamp shine
 //   pool:  the warm light it throws on the ground in front of it [radius, strength]
 //   window: false = low or thin enough that the hero stays readable behind it: no window is
@@ -34,7 +38,7 @@ export const PIECES = [
   // from 1 December to 6 January a Christmas tree stands next to the fountain (`festive`): dark
   // until the last paper lantern is lit. Right behind the fountain, the fountain hid half of it.
   { p: 'xmas_tree', x: -2.6, z: -1.3, h: 3.0, solid: 0.38, back: 0.15, id: 'xmas', festive: true },
-  { p: 'fountain', x: 0, z: -0.2, h: 1.95, solid: 'box', depth: 0.5, id: 'fountain', dim: 1.3, window: false, foot: 0.4 },
+  { p: 'fountain', x: 0, z: -0.2, h: 1.95, solid: 1.0, back: 1.15, round: true, id: 'fountain', dim: 1.3, window: false, foot: 0.4 },
   { p: 'lamp_post', x: -3.9, z: -2.3, h: 2.7, glow: 1.2, solid: 0.16, lamp: true, window: false },
   { p: 'lamp_post', x: 3.9, z: -2.3, h: 2.7, glow: 1.2, solid: 0.16, lamp: true, window: false },
   { p: 'lamp_post', x: -7.7, z: 3.1, h: 2.7, glow: 1.2, solid: 0.16, lamp: true, window: false },

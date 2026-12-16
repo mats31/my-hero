@@ -20,6 +20,7 @@ export const spriteVert = /* glsl */ `
 uniform vec4 uFrame;   // offset.xy, scale.xy inside the atlas
 uniform vec2 uAnchor;  // where the base point sits in the cell
 uniform float uSway;
+uniform float uPull;   // its depth alone is brought this far towards the lens (see rounds in main.js)
 varying vec2 vUv;
 varying vec3 vWorld;
 varying float vDepth;
@@ -37,6 +38,7 @@ void main() {
   vec4 mv = viewMatrix * w;
   vDepth = -mv.z;
   gl_Position = projectionMatrix * mv;
+  if (uPull != 0.0) { vec4 n = projectionMatrix * (viewMatrix * (w + vec4(0.0, 0.0, uPull, 0.0))); gl_Position.z = n.z / n.w * gl_Position.w; }
 }
 `;
 

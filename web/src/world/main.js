@@ -118,7 +118,7 @@ function spriteMaterial(map, { glow = 0, side = 0, dim = 1, anchor = [0.5, 1] } 
     vertexShader: S.spriteVert, fragmentShader: S.spriteFrag, transparent: true, premultipliedAlpha: true, side: THREE.DoubleSide,
     uniforms: {
       ...U, map: { value: map }, uFrame: { value: FULL.clone() }, uAnchor: { value: new THREE.Vector2(...anchor) },
-      uSway: { value: 0 }, uGlow: { value: glow }, uSide: { value: side }, uDim: { value: dim }, uOpacity: { value: 1 }, uHoleK: { value: 0 },
+      uSway: { value: 0 }, uPull: { value: 0 }, uGlow: { value: glow }, uSide: { value: side }, uDim: { value: dim }, uOpacity: { value: 1 }, uHoleK: { value: 0 },
     },
   });
 }
@@ -215,6 +215,18 @@ const lights = [];     // { x, z, r, i, level } warm pools on the ground
 const occluders = [];  // { x, z, rx, rz, s } darker ground under and against things
 const colliders = [];  // { x, z, r } or { x0, x1, z0, z1 }
 const kickables = [];  // things the action's burst can shake: { x, z, kick(strength) }
+// Round things drawn from a little above (the fountain): the picture is a flat board standing on
+// the front of the basin, but the basin goes a good metre back from there. Whoever stands beside
+// it, or at its front corners, is behind the board and in front of the basin's middle: the board
+// hid them, feet on the ground in front of it and body behind (one could walk "into" the rim).
+// { x, z0 (the board), mid (the middle of the round), half (how far to each side it matters) }
+const rounds = [];
+// Where to draw someone standing at (x, z): in front of the board if they are in front of the
+// round's middle. The order among several people there stays the order of their real depths.
+function drawnAt(x, z) {
+  for (const r of rounds) if (z > r.mid && z < r.z0 + 0.06 && Math.abs(x - r.x) < r.half) return r.z0 + 0.02 + 0.04 * (z - r.mid) / (r.z0 + 0.06 - r.mid);
+  return z;
+}
 const springs = [];    // { value, speed } pulled back to zero every frame
 const pieces = [];
 const toLight = [];    // the paper lanterns on the ground, dark until an action reaches them
@@ -250,6 +262,7 @@ for (const def of SET) {
     colliders.push({ x0: def.x - w * 0.42, x1: def.x + w * 0.42, z0: def.z - 0.3 - def.depth, z1: def.z - 0.3 });
   } else if (typeof def.solid === 'number') {
     colliders.push({ x: def.x, z: def.z - (def.back || 0), r: def.solid });
+    if (def.round) rounds.push({ x: def.x, z0: def.z, mid: def.z - def.back, half: w / 2 + 0.6 });
   }
   if (def.solid !== 'house' && !far) occluders.push({ x: def.x, z: def.z - (def.back || def.depth || 0) * 0.6, rx: Math.max(0.3, w * 0.52), rz: 0.2 + (def.back || def.depth || 0.1) * 0.9, s: 0.5 });
   if (def.pool) lights.push({ x: def.x, z: def.z + 0.9, r: def.pool[0], i: def.pool[1], level: 1 });
@@ -496,7 +509,9 @@ function updateProps(dt) {
     it.mesh.position.set(it.x, it.y, it.z);
     it.mesh.rotation.z = it.rot;
     it.mesh.scale.set(s, (s / it.aspect) * it.flap, 1);
-    it.mesh.renderOrder = order(it.z) + 0.06;
+    const at = drawnAt(it.x, it.z); // like the heroes: in front of the fountain's board when in front of its middle
+    it.mat.uniforms.uPull.value = at - it.z;
+    it.mesh.renderOrder = order(at) + 0.06;
     // fades out over its last 0.4 s; given more life while fading, it comes back as gently
     const a = it.alpha = Math.min(1, it.life * 2.5, it.alpha + dt * 2.5);
     it.mat.uniforms.uOpacity.value = a; it.mat.depthWrite = a > 0.97;
@@ -723,7 +738,9 @@ class Hero {
     const breathe = this.moving ? 1 : 1 + 0.012 * Math.sin(t * 2.2 + this.index * 1.7);
     this.mesh.position.set(this.x, y, this.z);
     this.mesh.scale.set((this.dir === 'left' ? -1 : 1) * this.w * (2 - squash), this.tall * squash * breathe, 1);
-    this.mesh.renderOrder = order(this.z) + 0.05;
+    const at = drawnAt(this.x, this.z);
+    this.mat.uniforms.uPull.value = at - this.z;
+    this.mesh.renderOrder = order(at) + 0.05;
     const s = shadowAt(this.x, this.z), v = this.sheet();
     const left = v.anchor[0] * this.w, right = this.w - left, flip = this.dir === 'left';
     this.shadow.material.uniforms.uFlip.value = flip ? 1 : 0;
