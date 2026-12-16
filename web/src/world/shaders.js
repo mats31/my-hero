@@ -133,37 +133,49 @@ void main() {
   gl_Position = projectionMatrix * mv;
 }
 `;
-export const groundFrag = /* glsl */ `
-${common}
-uniform sampler2D map;
-uniform vec4 uRing;     // x, z, radius, strength
+// Where the lawn is and where the snow lies, for the ground and for what is pressed into the snow.
+const terrain = /* glsl */ `
 uniform vec4 uSquare;   // centre x, z, half width, half depth of the paved square
 uniform float uSnow;    // 1 in season: snow on the ground
-varying vec3 vWorld;
-varying float vDepth;
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float noise(vec2 p) {
   vec2 i = floor(p), f = fract(p);
   f = f * f * (3.0 - 2.0 * f);
   return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y);
 }
-void main() {
-  vec2 xz = vWorld.xz;
-  vec3 stone = texture2D(map, xz / 3.4).rgb;
-  // felt lawn outside the paved square, with a wobbly border
+// 0 on the paved square, 1 on the felt lawn around it, with a wobbly border
+float lawnAt(vec2 xz) {
   float n = noise(xz * 1.3) * 0.6 + noise(xz * 4.0) * 0.25;
   vec2 q = abs(xz - uSquare.xy) - uSquare.zw + 1.2;
   float sd = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - 1.2 + (n - 0.4) * 0.5;
+  return smoothstep(-0.12, 0.12, sd);
+}
+// the drifts: snow lies where this, a little helped by the lawn, passes one half
+float driftAt(vec2 xz) {
+  return noise(xz * 0.5 + 7.3) * 0.6 + noise(xz * 1.6 + 2.1) * 0.3 + noise(xz * 5.5) * 0.1 + 0.05 * noise(xz * 17.0);
+}
+float snowAt(float drift, float lawn) { return smoothstep(0.5, 0.56, drift + 0.16 * lawn); }
+`;
+
+export const groundFrag = /* glsl */ `
+${common}
+${terrain}
+uniform sampler2D map;
+uniform vec4 uRing;     // x, z, radius, strength
+varying vec3 vWorld;
+varying float vDepth;
+void main() {
+  vec2 xz = vWorld.xz;
+  vec3 stone = texture2D(map, xz / 3.4).rgb;
   vec3 felt = vec3(0.16, 0.2, 0.1) * (0.7 + 0.6 * noise(xz * 9.0)) + 0.05 * noise(xz * 40.0);
-  float lawn = smoothstep(-0.12, 0.12, sd);
+  float lawn = lawnAt(xz);
   vec3 c = mix(stone * (0.85 + 0.3 * noise(xz * 0.7)), felt, lawn);
   // Snow, in season: drifts of cotton wool lying in patches, more of it on the lawn, and a
   // little caught in the joints between the stones around each drift. It is lit like the rest,
   // so it turns warm under the lamps and blue in the shade.
   if (uSnow > 0.0) {
-    float drift = noise(xz * 0.5 + 7.3) * 0.6 + noise(xz * 1.6 + 2.1) * 0.3 + noise(xz * 5.5) * 0.1;
-    float edge = drift + 0.05 * noise(xz * 17.0);
-    float cover = smoothstep(0.5, 0.56, edge + 0.16 * lawn);
+    float edge = driftAt(xz);
+    float cover = snowAt(edge, lawn);
     float joints = smoothstep(0.34, 0.16, dot(stone, vec3(0.3, 0.5, 0.2))) * smoothstep(0.36, 0.5, edge);
     float snow = uSnow * max(cover, 0.8 * joints);
     vec3 wool = vec3(0.64, 0.68, 0.76) * (0.86 + 0.1 * noise(xz * 26.0) + 0.1 * noise(xz * 3.0));
@@ -211,6 +223,46 @@ void main() {
   c = mix(c, mix(uFog, mid, 0.45), smoothstep(0.004, -0.004, el - far));
   c = mix(c, uFog, smoothstep(0.004, -0.004, el - near));
   gl_FragColor = vec4(c, 1.0);
+}
+`;
+
+// Footprints in the snow: small dents laid on the ground, each one turned the way its walker
+// went. They show only where snow lies (the same drifts as the ground's), and close up again
+// after uLife seconds.
+export const treadVert = /* glsl */ `
+attribute vec4 aPlace;  // x, z, heading, the time it was pressed
+uniform float uTime;
+uniform vec2 uSize;     // width, length
+varying vec2 vUv;
+varying vec2 vXZ;
+varying float vAge;
+void main() {
+  vUv = uv;
+  vAge = uTime - aPlace.w;
+  float c = cos(aPlace.z), s = sin(aPlace.z);
+  vec2 p = position.xz * uSize;
+  vXZ = aPlace.xy + vec2(c * p.x + s * p.y, c * p.y - s * p.x);
+  gl_Position = projectionMatrix * viewMatrix * vec4(vXZ.x, 0.008, vXZ.y, 1.0);
+}
+`;
+export const treadFrag = /* glsl */ `
+${common}
+${terrain}
+uniform float uLife;
+varying vec2 vUv;
+varying vec2 vXZ;
+varying float vAge;
+void main() {
+  float r = length((vUv - 0.5) * 2.0);
+  float k = smoothstep(1.0, 0.55, r) * uSnow * snowAt(driftAt(vXZ), lawnAt(vXZ)) * smoothstep(uLife, uLife - 6.0, vAge) * step(0.0, vAge);
+  if (k < 0.004) discard;
+  // It multiplies the snow under it: pressed snow is darker and bluer. Under a lamp the snow is
+  // far brighter than the screen can show, and half of that is still white: the brighter the
+  // ground there, the deeper the print, so that it reads the same in the dark and in the light.
+  vec3 lm = lightAt(vXZ);
+  float light = dot(uAmbient + uWarm * lm.r * 2.0 * uFlicker, vec3(0.3, 0.5, 0.2)) * lm.g;
+  float deep = clamp(0.3 / max(light, 0.01), 0.32, 0.58);
+  gl_FragColor = vec4(mix(vec3(1.0), vec3(0.86, 0.95, 1.25) * deep, k), 1.0);
 }
 `;
 

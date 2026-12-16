@@ -207,6 +207,26 @@ const ground = new THREE.Mesh(new THREE.PlaneGeometry(140, 110).rotateX(-Math.PI
 ground.renderOrder = 0;
 scene.add(ground);
 
+// Footprints, in season: every foot that lands presses one into the snow (the shader shows it
+// only where snow lies). One instanced mesh; the oldest print is the next one pressed.
+const treads = FESTIVE ? (() => {
+  const N = 320, place = new Float32Array(N * 4).fill(-1e4);
+  const geo = new THREE.InstancedBufferGeometry().copy(flat);
+  const attr = new THREE.InstancedBufferAttribute(place, 4);
+  attr.setUsage(THREE.DynamicDrawUsage);
+  geo.setAttribute('aPlace', attr);
+  geo.instanceCount = N;
+  const mesh = new THREE.Mesh(geo, new THREE.ShaderMaterial({
+    vertexShader: S.treadVert, fragmentShader: S.treadFrag, transparent: true, depthWrite: false,
+    blending: THREE.CustomBlending, blendSrc: THREE.DstColorFactor, blendDst: THREE.ZeroFactor, // what is there, times the print
+    uniforms: { ...U, uSquare: groundUniforms.uSquare, uSnow: groundUniforms.uSnow, uSize: { value: new THREE.Vector2(0.13, 0.23) }, uLife: { value: 24 } },
+  }));
+  mesh.frustumCulled = false; mesh.renderOrder = 0.5;
+  scene.add(mesh);
+  let next = 0;
+  return { n: 0, press(x, z, heading) { place.set([x, z, heading, clock], next * 4); next = (next + 1) % N; attr.needsUpdate = true; this.n++; } };
+})() : null;
+
 // ---------------------------------------------------------------- the set
 
 const heroes = [];
@@ -665,7 +685,13 @@ class Hero {
     const now = Math.floor(this.clock);
     this.show(now % v.frames);
     const half = v.frames / 2;
-    return Math.floor(before / half) !== Math.floor(now / half);
+    const landed = Math.floor(before / half) !== Math.floor(now / half);
+    if (landed && treads) { // left, right, left: each a little to its side and ahead of the body
+      const ux = ix / len, uz = iz / len;
+      this.foot = -(this.foot || 1);
+      treads.press(this.x + ux * 0.06 + uz * 0.065 * this.foot, this.z + uz * 0.06 - ux * 0.065 * this.foot, Math.atan2(ux, uz));
+    }
+    return landed;
   }
   lookAt(o) {
     const dx = o.x - this.x, dz = o.z - this.z;
@@ -1338,6 +1364,6 @@ function tick(dt) {
 }
 if (MANUAL) tick(0); else requestAnimationFrame(frame);
 window.__world = {
-  step: tick, keys, stick, heroes, lanterns, toLight, xmasTree, pulse, sound, renderer, lightCanvas, props, act: () => (wantAct = true), become,
+  step: tick, keys, stick, heroes, lanterns, toLight, xmasTree, pulse, sound, renderer, lightCanvas, props, treads, act: () => (wantAct = true), become,
   get player() { return player; }, get near() { return near; }, get clock() { return clock; }, get pixelRatio() { return pixelRatio; },
 };
