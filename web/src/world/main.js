@@ -24,6 +24,7 @@ const TOUCH = matchMedia('(pointer: coarse)').matches || Q.get('q') === 'low';
 const $ = (id) => document.getElementById(id);
 const rnd = (a, b) => a + Math.random() * (b - a);
 document.body.classList.toggle('touch', TOUCH);
+if (SHOT) document.body.classList.add('in'); // a still: the interface is simply there
 
 function fail(e, text = 'The town could not be loaded. Reload the page to try again.') {
   const l = $('loader');
@@ -819,6 +820,7 @@ addEventListener('keydown', (e) => {
   }
   if (locked) return; // the opening line is up
   firstTouch();
+  keyCap(e.code, true);
   if (e.code === 'KeyE' || e.code === 'Enter') wantSwap = true;
   else if (e.code === 'Space') { wantAct = true; e.preventDefault(); }
   else if (e.code === 'KeyM') $('mute').click();
@@ -827,8 +829,8 @@ addEventListener('keydown', (e) => {
   else keys.add(e.code);
   if (e.code.startsWith('Arrow')) e.preventDefault();
 });
-addEventListener('keyup', (e) => keys.delete(e.code));
-addEventListener('blur', () => keys.clear());
+addEventListener('keyup', (e) => { keys.delete(e.code); keyCap(e.code, false); });
+addEventListener('blur', () => { keys.clear(); for (const k of $('hint').querySelectorAll('kbd.down')) k.classList.remove('down'); });
 canvas.addEventListener('pointerdown', (e) => {
   firstTouch(); openRoster(false);
   Object.assign(press, { t: e.timeStamp, x: e.clientX, y: e.clientY });
@@ -862,7 +864,7 @@ canvas.addEventListener('pointercancel', release);
 $('act').addEventListener('pointerdown', (e) => { e.preventDefault(); firstTouch(); wantAct = true; });
 $('swap').addEventListener('pointerdown', (e) => { e.preventDefault(); firstTouch(); wantSwap = true; });
 $('tag').addEventListener('click', () => { firstTouch(); wantSwap = true; });
-$('mute').addEventListener('click', () => { sound.start(); $('mute').style.opacity = sound.toggle() ? 0.4 : 1; });
+$('mute').addEventListener('click', () => { sound.start(); const off = sound.toggle(); $('mute').classList.toggle('off', off); $('mute').setAttribute('aria-pressed', !off); });
 
 function inputVector() {
   let x = stick.x, z = stick.y;
@@ -945,12 +947,21 @@ $('roster').addEventListener('click', (e) => {
 });
 $('hint').innerHTML = TOUCH
   ? 'Drag to move &middot; &#10022; to act &middot; tap a hero next to you to play it'
-  : 'Run <kbd class="arrows">&larr;&uarr;&darr;&rarr;</kbd> &middot; Walk <kbd>Shift</kbd> &middot; Act <kbd>Space</kbd> &middot; Play the hero next to you <kbd>E</kbd>';
+  : 'Run <kbd class="arrows" data-k="Arrow">&larr;&uarr;&darr;&rarr;</kbd> &middot; Walk <kbd data-k="Shift">Shift</kbd> &middot; Act <kbd data-k="Space">Space</kbd> &middot; Play the hero next to you <kbd data-k="KeyE">E</kbd>';
+// The keys of that line light up while they are held: it answers the first press, and shows which key did what.
+const KEY_OF = { KeyW: 'Arrow', KeyA: 'Arrow', KeyS: 'Arrow', KeyD: 'Arrow', Enter: 'KeyE' };
+const capOf = (code) => KEY_OF[code] || code.replace(/^(Arrow|Shift).*/, '$1');
+const keyCap = (code, down) => { const k = capOf(code); $('hint').querySelector(`kbd[data-k="${k}"]`)?.classList.toggle('down', down || [...keys].some((c) => capOf(c) === k)); }; // two arrows held, one let go: still lit
 
+let counted = -1;
 function showCount() {
   const lit = toLight.filter((e) => e.lit).length, el = $('count');
-  el.innerHTML = lit === toLight.length ? (TOUCH ? '&#10022; All lit &middot; <u>again</u> &middot; <a href="/making-of.html">making-of</a>' : '&#10022; The whole town is lit &middot; <u>again</u> &middot; <a href="/making-of.html">how it was made</a>') : `<b>${lit}</b> / ${toLight.length} lanterns lit`;
+  el.innerHTML = lit === toLight.length ? (TOUCH ? '&#10022; All lit &middot; <u>again</u> &middot; <a href="/making-of.html">making-of</a>' : '&#10022; The whole town is lit &middot; <u>again</u> &middot; <a href="/making-of.html">how it was made</a>') : `<i></i><b>${lit}</b> / ${toLight.length} lanterns lit`;
+  el.style.setProperty('--lit', lit / toLight.length); // the small lamp of the counter brightens with the town
   el.classList.add('on'); el.classList.toggle('done', lit === toLight.length);
+  // one more lantern: the number jumps (the class is taken off and put back so that it plays every time)
+  if (lit > counted && counted >= 0) { el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump'); }
+  counted = lit;
 }
 
 function become(hero) {
@@ -1239,9 +1250,11 @@ else {
   $('loader').classList.add('off');
   setTimeout(() => $('loader')?.remove(), 1200); // once faded it is only a full-screen picture for the browser to carry
   player.seen(false);
+  // the interface comes in when the town is shown: with the veil lifting, or at once when there is no opening line
+  const enter = () => document.body.classList.add('in', 'enter');
   const write = () => queue.push({ at: clock + 0.6, fn: () => showHero(player, 'type', () => { locked = false; arrive(player); }) });
-  if (OPENING) { locked = true; queue.push({ at: 0.45, fn: () => say(SAY, () => { $('veil')?.classList.remove('on'); write(); }) }); }
-  else write();
+  if (OPENING) { locked = true; queue.push({ at: 0.45, fn: () => say(SAY, () => { $('veil')?.classList.remove('on'); enter(); write(); }) }); }
+  else { enter(); write(); }
 }
 const ACT_AT = Q.has('act') ? +Q.get('act') : -1;
 const FREEZE = +Q.get('freeze') || 0;
